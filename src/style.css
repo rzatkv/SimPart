@@ -263,6 +263,7 @@ button { font-family: var(--font); cursor: pointer; }
   font-weight: 800;
   line-height: 1.35;
   max-width: 640px;
+  text-wrap: balance;
 }
 .slide-text {
   margin: 0;
