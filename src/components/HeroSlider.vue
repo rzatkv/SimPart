@@ -3,11 +3,19 @@
     <div class="container">
       <div
         class="slider"
+        :class="{ dragging }"
         @mouseenter="pause"
         @mouseleave="resume"
+        @click.capture="guardClick"
       >
-        <div class="slider-viewport">
-          <div class="slider-track" :style="{ transform: `translateX(${index * 100}%)` }">
+        <div
+          class="slider-viewport"
+          @pointerdown="onDragStart"
+          @pointermove="onDragMove"
+          @pointerup="onDragEnd"
+          @pointercancel="onDragEnd"
+        >
+          <div class="slider-track" :style="trackStyle">
             <article v-for="slide in slides" :key="slide.title" class="slide slide-media-slide" dir="rtl">
               <img
                 v-if="slide.media === 'photo'"
@@ -63,7 +71,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { SLIDES } from '../data/store.js'
 
 defineEmits(['cta'])
@@ -72,6 +80,70 @@ const slides = SLIDES
 const index = ref(0)
 const videoEl = ref(null)
 let timer = null
+
+// Swipe / drag state (Pointer Events cover touch + mouse).
+// RTL: the next slide sits to the LEFT, so swiping left (dx < 0) goes next
+// and the track follows with the inverted offset (-dx).
+const dragging = ref(false)
+const dragDX = ref(0)
+const justDragged = ref(false)
+let dragStartX = 0
+let dragPointerId = null
+
+const trackStyle = computed(() => {
+  let offset = -dragDX.value
+  // Rubber-band at the wrap edges (prev from first / next from last wraps).
+  if ((index.value === 0 && dragDX.value > 0) || (index.value === slides.length - 1 && dragDX.value < 0)) {
+    offset *= 0.35
+  }
+  return { transform: `translateX(${index.value * 100}%) translateX(${offset}px)` }
+})
+
+function onDragStart(e) {
+  if (e.button !== undefined && e.button !== 0) return
+  if (dragPointerId !== null) return
+  dragPointerId = e.pointerId
+  dragStartX = e.clientX
+  dragDX.value = 0
+  dragging.value = true
+  justDragged.value = false
+  stop()
+  e.currentTarget.setPointerCapture?.(e.pointerId)
+}
+
+function onDragMove(e) {
+  if (!dragging.value || e.pointerId !== dragPointerId) return
+  dragDX.value = e.clientX - dragStartX
+}
+
+function onDragEnd(e) {
+  if (!dragging.value || (e.pointerId !== undefined && e.pointerId !== dragPointerId)) return
+  dragging.value = false
+  dragPointerId = null
+  const dx = dragDX.value
+  dragDX.value = 0
+  if (dx < -50) {
+    justDragged.value = true
+    next()
+    return
+  }
+  if (dx > 50) {
+    justDragged.value = true
+    prev()
+    return
+  }
+  if (Math.abs(dx) > 10) justDragged.value = true
+  start()
+}
+
+// A drag that ends on the CTA button would otherwise fire its click.
+function guardClick(e) {
+  if (justDragged.value) {
+    justDragged.value = false
+    e.preventDefault()
+    e.stopPropagation()
+  }
+}
 
 function syncVideo() {
   if (!videoEl.value) return

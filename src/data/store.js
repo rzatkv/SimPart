@@ -75,16 +75,6 @@ import { IMG_SIM, IMG_PHONES, IMG_POSTER, VIDEO_PROMO } from './media.js'
 
 export const SLIDES = [
   {
-    badge: 'پیشنهاد ویژه',
-    title: 'سیم‌کارت رند، شماره‌ای خاص برای\u00A0شما',
-    text: 'شماره‌های رند و به‌یادماندنی همراه اول و ایرانسل با بهترین قیمت',
-    cta: 'مشاهده شماره‌های رند',
-    category: 'round',
-    media: 'photo',
-    image: IMG_SIM,
-    alt: 'سیم‌کارت‌های رند',
-  },
-  {
     badge: 'گوشی و سیم‌کارت',
     title: 'گوشی و سیم‌کارت، همه در یک\u00A0جا',
     text: 'گوشی‌های موبایل و سیم‌کارت‌های دائمی و اعتباری، با سفارش آنلاین',
@@ -94,6 +84,16 @@ export const SLIDES = [
     video: VIDEO_PROMO,
     poster: IMG_POSTER,
     alt: 'گوشی موبایل و سیم‌کارت',
+  },
+  {
+    badge: 'پیشنهاد ویژه',
+    title: 'سیم‌کارت رند، شماره‌ای خاص برای\u00A0شما',
+    text: 'شماره‌های رند و به‌یادماندنی همراه اول و ایرانسل با بهترین قیمت',
+    cta: 'مشاهده شماره‌های رند',
+    category: 'round',
+    media: 'photo',
+    image: IMG_SIM,
+    alt: 'سیم‌کارت‌های رند',
   },
   {
     badge: 'گوشی‌های موبایل',
