@@ -29,6 +29,7 @@ export const CATEGORIES = [
   { key: 'round', label: 'سیم‌کارت رند' },
   { key: 'credit', label: 'سیم‌کارت اعتباری' },
   { key: 'permanent', label: 'سیم‌کارت دائمی' },
+  { key: 'phones', label: 'گوشی موبایل' },
 ]
 
 export const categoryByKey = (key) => CATEGORIES.find((c) => c.key === key) || CATEGORIES[0]
@@ -56,7 +57,21 @@ export function matchesCategory(product, categoryKey) {
   return product.operator === categoryKey
 }
 
+// Demo mobile phones for sale (static demo — realistic Iranian-market values).
+export const PHONES = [
+  { id: 'a55', brand: 'سامسونگ', model: 'Galaxy A55 5G', ram: '۸ گیگابایت', storage: '۲۵۶ گیگابایت', price: 21500000 },
+  { id: 'rn13pro', brand: 'شیائومی', model: 'Redmi Note 13 Pro', ram: '۸ گیگابایت', storage: '۲۵۶ گیگابایت', price: 14800000 },
+  { id: 'ip13', brand: 'اپل', model: 'iPhone 13', ram: '۴ گیگابایت', storage: '۱۲۸ گیگابایت', price: 38500000 },
+  { id: 'g42', brand: 'نوکیا', model: 'Nokia G42', ram: '۶ گیگابایت', storage: '۱۲۸ گیگابایت', price: 9200000 },
+]
+
+export function matchesPhoneCategory(categoryKey) {
+  return !categoryKey || categoryKey === 'all' || categoryKey === 'phones'
+}
+
 export const TYPE_LABEL = { permanent: 'دائمی', credit: 'اعتباری' }
+
+import { IMG_SIM, IMG_PHONES, IMG_POSTER, VIDEO_PROMO } from './media.js'
 
 export const SLIDES = [
   {
@@ -65,20 +80,30 @@ export const SLIDES = [
     text: 'شماره‌های رند و به‌یادماندنی همراه اول و ایرانسل با بهترین قیمت',
     cta: 'مشاهده شماره‌های رند',
     category: 'round',
+    media: 'photo',
+    image: IMG_SIM,
+    alt: 'سیم‌کارت‌های رند',
   },
   {
-    badge: 'اینترنت پرسرعت',
-    title: 'بسته‌های اینترنت برای هر نیاز',
-    text: 'بسته‌های اینترنت همراه اول، ایرانسل، رایتل و شاتل موبایل',
-    cta: 'مشاهده محصولات',
-    category: 'all',
+    badge: 'گوشی و سیم‌کارت',
+    title: 'گوشی و سیم‌کارت، همه در یک جا',
+    text: 'گوشی‌های موبایل و سیم‌کارت‌های دائمی و اعتباری، با سفارش آنلاین',
+    cta: 'مشاهده گوشی‌ها',
+    category: 'phones',
+    media: 'video',
+    video: VIDEO_PROMO,
+    poster: IMG_POSTER,
+    alt: 'گوشی موبایل و سیم‌کارت',
   },
   {
-    badge: 'خرید آسان',
-    title: 'سیم‌کارت دائمی و اعتباری',
-    text: 'سفارش آنلاین، فعال‌سازی سریع و تحویل به‌موقع',
-    cta: 'مشاهده محصولات',
-    category: 'all',
+    badge: 'گوشی‌های موبایل',
+    title: 'گوشی‌های روز، با بهترین قیمت',
+    text: 'سامسونگ، شیائومی، اپل و نوکیا — انتخاب کنید و آنلاین سفارش دهید',
+    cta: 'مشاهده گوشی‌ها',
+    category: 'phones',
+    media: 'photo',
+    image: IMG_PHONES,
+    alt: 'گوشی‌های موبایل',
   },
 ]
 

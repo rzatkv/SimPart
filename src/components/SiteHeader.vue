@@ -2,14 +2,7 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="logo" href="#" @click.prevent="$emit('go-home')">
-        <span class="logo-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8">
-            <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-            <path d="M9.5 6.5h5M9.5 10h5" stroke-linecap="round" />
-            <path d="M9 16.5h6" stroke-linecap="round" />
-          </svg>
-        </span>
-        سیم‌پارت
+        <SimPartLogo />
       </a>
 
       <nav class="main-nav" aria-label="منوی اصلی">
@@ -54,14 +47,15 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
         </button>
-        <button class="icon-btn" title="سبد خرید" aria-label="سبد خرید">
+        <button class="icon-btn" title="سبد خرید" aria-label="سبد خرید" @click="$emit('open-cart')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="8" cy="21" r="1" />
             <circle cx="19" cy="21" r="1" />
             <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
           </svg>
-          <span class="cart-count">{{ faDigits(2) }}</span>
+          <span v-if="cartCount > 0" class="cart-count">{{ faDigits(cartCount) }}</span>
         </button>
+        <button class="track-btn" @click="$emit('track-order')">پیگیری سفارش</button>
         <button class="auth-btn">
           ورود <span class="auth-label-full">/ ثبت‌نام</span>
         </button>
@@ -94,6 +88,8 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { CATEGORIES, faDigits } from '../data/store.js'
+import { cartCount } from '../data/cart.js'
+import SimPartLogo from './SimPartLogo.vue'
 
 defineProps({
   theme: { type: String, default: 'dark' },
@@ -101,7 +97,7 @@ defineProps({
   active: { type: String, default: 'home' },
 })
 
-const emit = defineEmits(['toggle-theme', 'select-category', 'go-home', 'go-products', 'go-operators'])
+const emit = defineEmits(['toggle-theme', 'select-category', 'go-home', 'go-products', 'go-operators', 'open-cart', 'track-order'])
 
 const categories = CATEGORIES
 const shopOpen = ref(false)

@@ -8,13 +8,35 @@
     @go-home="goHome"
     @go-products="goProducts"
     @go-operators="goOperators"
+    @open-cart="cartOpen = true"
+    @track-order="openTrack('')"
   />
   <main>
     <HeroSlider @cta="selectCategory" />
     <ProductsSection :category="category" @clear-filter="category = 'all'" />
+    <PhonesSection :category="category" />
     <OperatorsSection />
   </main>
   <SiteFooter @navigate="onFooterNavigate" />
+
+  <CartDrawer
+    :open="cartOpen"
+    @close="cartOpen = false"
+    @checkout="cartOpen = false; checkoutOpen = true"
+    @track-order="cartOpen = false; openTrack('')"
+    @go-products="goProducts"
+  />
+  <CheckoutModal
+    :open="checkoutOpen"
+    @close="checkoutOpen = false"
+    @track-order="(code) => { checkoutOpen = false; openTrack(code) }"
+  />
+  <TrackOrderModal
+    :open="trackOpen"
+    :initial-code="trackCode"
+    @close="trackOpen = false"
+  />
+  <div v-if="toastMsg" class="toast" role="status">{{ toastMsg }}</div>
 </template>
 
 <script setup>
@@ -22,12 +44,21 @@ import { ref, onMounted } from 'vue'
 import SiteHeader from './components/SiteHeader.vue'
 import HeroSlider from './components/HeroSlider.vue'
 import ProductsSection from './components/ProductsSection.vue'
+import PhonesSection from './components/PhonesSection.vue'
 import OperatorsSection from './components/OperatorsSection.vue'
 import SiteFooter from './components/SiteFooter.vue'
+import CartDrawer from './components/CartDrawer.vue'
+import CheckoutModal from './components/CheckoutModal.vue'
+import TrackOrderModal from './components/TrackOrderModal.vue'
+import { toastMsg } from './data/cart.js'
 
 const theme = ref('dark')
 const category = ref('all')
 const activeSection = ref('home')
+const cartOpen = ref(false)
+const checkoutOpen = ref(false)
+const trackOpen = ref(false)
+const trackCode = ref('')
 
 function applyTheme() {
   document.documentElement.dataset.theme = theme.value
@@ -51,7 +82,7 @@ function scrollToId(id) {
 function selectCategory(key) {
   category.value = key
   activeSection.value = 'shop'
-  scrollToId('products')
+  scrollToId(key === 'phones' ? 'phones' : 'products')
 }
 
 function goHome() {
@@ -69,6 +100,17 @@ function goOperators() {
   scrollToId('operators')
 }
 
+function goPhones() {
+  category.value = 'phones'
+  activeSection.value = 'shop'
+  scrollToId('phones')
+}
+
+function openTrack(code) {
+  trackCode.value = code || ''
+  trackOpen.value = true
+}
+
 function onFooterNavigate(where) {
   if (where === 'home') goHome()
   if (where === 'products') goProducts()
@@ -81,6 +123,8 @@ function onFooterNavigate(where) {
     scrollToId('bestsellers')
   }
   if (where === 'operators') goOperators()
+  if (where === 'phones') goPhones()
+  if (where === 'track') openTrack('')
 }
 
 onMounted(() => {
