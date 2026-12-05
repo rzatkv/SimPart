@@ -407,21 +407,17 @@ export function deleteDiscount(id) {
 // simply returns {}, so this never crashes the build or the page; once the
 // file lands, Vite bundles it as a lazy chunk and the list loads for real.
 const groupModules = import.meta.glob('./groups.js')
-let groupsCache = null
-
 export async function loadGroups() {
-  if (groupsCache) return groupsCache
+  // NOTE: no module-level cache — listGroups() reads localStorage, and groups
+  // created after the first campaigns visit must appear in the target-group
+  // dropdown without a full page reload (a stale cache hid them).
   const loader = groupModules['./groups.js']
-  if (!loader) {
-    groupsCache = []
-    return groupsCache
-  }
+  if (!loader) return []
   try {
     const mod = await loader()
     const list = typeof mod.listGroups === 'function' ? mod.listGroups() : []
-    groupsCache = Array.isArray(list) ? list.map((g) => ({ ...g })) : []
+    return Array.isArray(list) ? list.map((g) => ({ ...g })) : []
   } catch {
-    groupsCache = []
+    return []
   }
-  return groupsCache
 }
