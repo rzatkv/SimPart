@@ -1,5 +1,5 @@
 // Tiny hash router for the SimPart static demo (no dependency).
-// Routes (all user-facing, no admin):
+// Routes (all user-facing, plus admin):
 //   '' | '/'                    -> home
 //   '/sim'                     -> sim shop (all SIMs)
 //   '/sim/:operator'           -> sim shop filtered by operator key
@@ -19,6 +19,14 @@
 //                                 contacts, bookmarks, messages, tickets,
 //                                 visits, orders, addresses, wallet,
 //                                 notifications)
+//   '/admin'                   -> admin dashboard (login gate)
+//   '/admin/login'             -> admin login
+//   '/admin/<section>'         -> admin section (orders, catalog, users,
+//                                 tickets, wallet, content, settings,
+//                                 categories, campaigns, pages, groups)
+//   '/admin/pages/<id>'        -> page builder (admin-builder)
+//   '/admin/orders/<code>/label' -> printable postal label for an order
+//   '/p/<slug>'                -> public landing page (page builder)
 import { ref } from 'vue'
 
 export const route = ref({ name: 'home', params: {}, path: '/' })
@@ -42,6 +50,16 @@ export function parseHash(hash) {
     if (sections.includes(second)) return { name: 'panel', params: { section: second }, path: raw }
     return { name: 'panel', params: { section: '' }, path: '/panel' }
   }
+  if (first === 'admin') {
+    const sections = ['orders', 'catalog', 'users', 'tickets', 'wallet', 'content', 'settings', 'categories', 'campaigns', 'pages', 'groups']
+    if (!second) return { name: 'admin', params: { section: '' }, path: '/admin' }
+    if (second === 'login') return { name: 'admin-login', params: {}, path: raw }
+    if (second === 'orders' && third && fourth === 'label') return { name: 'admin-label', params: { code: third }, path: raw }
+    if (second === 'pages' && third) return { name: 'admin-builder', params: { pageId: third }, path: raw }
+    if (sections.includes(second)) return { name: 'admin', params: { section: second }, path: raw }
+    return { name: 'admin', params: { section: '' }, path: '/admin' }
+  }
+  if (first === 'p' && second) return { name: 'landing', params: { slug: second }, path: raw }
   const known = ['phones', 'accessories', 'cart', 'checkout', 'landline', 'domain', 'pricing', 'detector', 'blog', 'login']
   if (known.includes(first)) return { name: first, params: {}, path: raw }
   return { name: 'home', params: {}, path: '/' }

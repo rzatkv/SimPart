@@ -42,6 +42,24 @@
         </div>
       </div>
 
+      <div v-if="adminCats.length" class="filter-group">
+        <span class="filter-label">دسته‌بندی ویژه:</span>
+        <div class="chips">
+          <button
+            class="chip"
+            :class="{ active: !catFilter }"
+            @click="catFilter = null"
+          >همه دسته‌ها</button>
+          <button
+            v-for="c in adminCats"
+            :key="c.id"
+            class="chip"
+            :class="{ active: catFilter === c.id }"
+            @click="catFilter = c.id"
+          >{{ c.name }}</button>
+        </div>
+      </div>
+
       <div v-if="selectedOperator" class="filter-group">
         <span class="filter-label">پیش‌شماره:</span>
         <div class="chips">
@@ -176,6 +194,7 @@
 import { computed, ref } from 'vue'
 import { OPERATORS, PRODUCTS, TYPE_LABEL, faDigits, faPrice, operatorByKey } from '../data/store.js'
 import { addToCart } from '../data/cart.js'
+import { listCategories, getProductCategory } from '../data/campaigns.js'
 import { go, link } from '../router.js'
 
 const props = defineProps({
@@ -186,6 +205,16 @@ const typeFilter = ref('all')
 const roundOnly = ref(false)
 const statusFilter = ref('all')
 const sortBy = ref('expensive')
+const catFilter = ref(null)
+
+// Admin-managed categories (visible only); empty when none exist — the shop
+// then behaves exactly as before.
+const adminCats = ref([])
+try {
+  adminCats.value = listCategories('sim').filter((c) => c.visible)
+} catch {
+  adminCats.value = []
+}
 
 const selectedOperator = computed(() => {
   const key = props.params.operator
@@ -241,6 +270,9 @@ const filtered = computed(() => {
   if (statusFilter.value !== 'all') {
     list = list.filter((p) => p.status === statusFilter.value)
   }
+  if (catFilter.value) {
+    list = list.filter((p) => getProductCategory('sim', p.id) === catFilter.value)
+  }
   if (sortBy.value === 'expensive') list.sort((a, b) => b.price - a.price)
   else if (sortBy.value === 'cheap') list.sort((a, b) => a.price - b.price)
   else if (sortBy.value === 'newest') list.sort((a, b) => b.id - a.id)
@@ -264,6 +296,7 @@ function clearFilters() {
   roundOnly.value = false
   statusFilter.value = 'all'
   sortBy.value = 'expensive'
+  catFilter.value = null
   go('/sim')
 }
 </script>

@@ -1,4 +1,17 @@
 <template>
+  <AdminLogin v-if="route.name === 'admin-login'" />
+  <AdminOrderLabel v-else-if="route.name === 'admin-label'" :code="route.params.code" />
+  <template v-else-if="route.name === 'admin-builder'">
+    <AdminLayout section="/admin/pages" :theme="theme" @toggle-theme="toggleTheme">
+      <AdminPageBuilder :page-id="route.params.pageId" />
+    </AdminLayout>
+  </template>
+  <template v-else-if="route.name === 'admin'">
+    <AdminLayout :section="adminPath" :theme="theme" @toggle-theme="toggleTheme">
+      <component :is="adminComponent" />
+    </AdminLayout>
+  </template>
+  <template v-else>
   <SiteHeader
     :theme="theme"
     @toggle-theme="toggleTheme"
@@ -32,10 +45,12 @@
     @close="trackOpen = false"
   />
   <div v-if="toastMsg" class="toast" role="status">{{ toastMsg }}</div>
+  <InstallBanner />
+  </template>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import CartDrawer from './components/CartDrawer.vue'
@@ -65,8 +80,27 @@ import PanelTickets from './views/panel/PanelTickets.vue'
 import PanelVisits from './views/panel/PanelVisits.vue'
 import PanelWallet from './views/panel/PanelWallet.vue'
 import PanelNotifications from './views/panel/PanelNotifications.vue'
+import AdminLogin from './views/admin/AdminLogin.vue'
+import AdminLayout from './views/admin/AdminLayout.vue'
+import AdminDashboard from './views/admin/AdminDashboard.vue'
+import AdminOrders from './views/admin/AdminOrders.vue'
+import AdminCatalog from './views/admin/AdminCatalog.vue'
+import AdminUsers from './views/admin/AdminUsers.vue'
+import AdminTickets from './views/admin/AdminTickets.vue'
+import AdminWallet from './views/admin/AdminWallet.vue'
+import AdminContent from './views/admin/AdminContent.vue'
+import AdminSettings from './views/admin/AdminSettings.vue'
+import AdminOrderLabel from './views/admin/AdminOrderLabel.vue'
+import AdminCategories from './views/admin/AdminCategories.vue'
+import AdminCampaigns from './views/admin/AdminCampaigns.vue'
+import AdminPages from './views/admin/AdminPages.vue'
+import AdminGroups from './views/admin/AdminGroups.vue'
+import AdminPageBuilder from './views/admin/AdminPageBuilder.vue'
+import LandingPageView from './views/LandingPageView.vue'
+import InstallBanner from './components/InstallBanner.vue'
 import { route, go } from './router.js'
 import { toastMsg } from './data/cart.js'
+import { getStoredAdmin } from './data/admin.js'
 
 const theme = ref('dark')
 const cartOpen = ref(false)
@@ -87,6 +121,7 @@ const viewMap = {
   blog: BlogListView,
   'blog-article': BlogArticleView,
   login: AuthView,
+  landing: LandingPageView,
 }
 
 // Buyer-only panel (no listing/ad-posting, no tariffs, no store creation).
@@ -121,6 +156,36 @@ const panelProps = computed(() => {
 })
 
 const viewComponent = computed(() => viewMap[route.value.name] || HomeView)
+
+// Admin panel mount (FE-SHELL owns the mount only; section views belong to
+// FE-DASH / FE-OPS / FE-SUPPORT).
+const ADMIN_SECTIONS = {
+  '': AdminDashboard,
+  orders: AdminOrders,
+  catalog: AdminCatalog,
+  users: AdminUsers,
+  groups: AdminGroups,
+  tickets: AdminTickets,
+  wallet: AdminWallet,
+  categories: AdminCategories,
+  campaigns: AdminCampaigns,
+  pages: AdminPages,
+  content: AdminContent,
+  settings: AdminSettings,
+}
+
+const adminSection = computed(() => route.value.params.section || '')
+const adminComponent = computed(() => ADMIN_SECTIONS[adminSection.value] || AdminDashboard)
+const adminPath = computed(() => (adminSection.value ? `/admin/${adminSection.value}` : '/admin'))
+
+// Admin login gate: /admin* without a stored admin session → /admin/login.
+function enforceAdminGate() {
+  if ((route.value.name === 'admin' || route.value.name === 'admin-label' || route.value.name === 'admin-builder') && !getStoredAdmin()) {
+    go('/admin/login')
+  }
+}
+watch(() => route.value.name, enforceAdminGate)
+onMounted(enforceAdminGate)
 
 const viewProps = computed(() => {
   if (route.value.name === 'sim' || route.value.name === 'blog-article') {

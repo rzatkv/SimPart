@@ -17,6 +17,24 @@
         </div>
       </div>
 
+      <div v-if="adminCats.length" class="filter-group">
+        <span class="filter-label">دسته‌بندی ویژه:</span>
+        <div class="chips">
+          <button
+            class="chip"
+            :class="{ active: !catFilter }"
+            @click="catFilter = null"
+          >همه دسته‌ها</button>
+          <button
+            v-for="c in adminCats"
+            :key="c.id"
+            class="chip"
+            :class="{ active: catFilter === c.id }"
+            @click="catFilter = c.id"
+          >{{ c.name }}</button>
+        </div>
+      </div>
+
       <div class="filter-row">
         <label class="search-wrap">
           <span class="filter-label">جستجو:</span>
@@ -66,11 +84,22 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { ACCESSORIES, ACCESSORY_CATEGORIES, faDigits, faPrice } from '../data/store.js'
+import { listCategories, getProductCategory } from '../data/campaigns.js'
 import { addToCart } from '../data/cart.js'
 
 const categoryFilter = ref('all')
 const search = ref('')
 const sortBy = ref('expensive')
+const catFilter = ref(null)
+
+// Admin-managed categories (visible only); empty when none exist — the shop
+// then behaves exactly as before.
+const adminCats = ref([])
+try {
+  adminCats.value = listCategories('accessory').filter((c) => c.visible)
+} catch {
+  adminCats.value = []
+}
 
 function categoryLabel(key) {
   const found = ACCESSORY_CATEGORIES.find((c) => c.key === key)
@@ -82,6 +111,9 @@ const filtered = computed(() => {
   let list = ACCESSORIES.slice()
   if (categoryFilter.value !== 'all') {
     list = list.filter((a) => a.category === categoryFilter.value)
+  }
+  if (catFilter.value) {
+    list = list.filter((a) => getProductCategory('accessory', a.id) === catFilter.value)
   }
   if (q) {
     list = list.filter((a) => a.name.includes(q) || a.brand.includes(q))
@@ -106,6 +138,7 @@ function clearFilters() {
   categoryFilter.value = 'all'
   search.value = ''
   sortBy.value = 'expensive'
+  catFilter.value = null
 }
 </script>
 

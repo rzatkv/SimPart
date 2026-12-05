@@ -17,6 +17,24 @@
         </div>
       </div>
 
+      <div v-if="adminCats.length" class="filter-group">
+        <span class="filter-label">دسته‌بندی ویژه:</span>
+        <div class="chips">
+          <button
+            class="chip"
+            :class="{ active: !catFilter }"
+            @click="catFilter = null"
+          >همه دسته‌ها</button>
+          <button
+            v-for="c in adminCats"
+            :key="c.id"
+            class="chip"
+            :class="{ active: catFilter === c.id }"
+            @click="catFilter = c.id"
+          >{{ c.name }}</button>
+        </div>
+      </div>
+
       <div class="filter-row">
         <label class="search-wrap">
           <span class="filter-label">جستجو:</span>
@@ -74,6 +92,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { PHONES, faDigits } from '../data/store.js'
+import { listCategories, getProductCategory } from '../data/campaigns.js'
 import PhoneCard from '../components/PhoneCard.vue'
 
 const BRANDS = ['all', 'سامسونگ', 'شیائومی', 'اپل', 'نوکیا']
@@ -81,12 +100,25 @@ const BRANDS = ['all', 'سامسونگ', 'شیائومی', 'اپل', 'نوکیا
 const brandFilter = ref('all')
 const search = ref('')
 const sortBy = ref('expensive')
+const catFilter = ref(null)
+
+// Admin-managed categories (visible only); empty when none exist — the shop
+// then behaves exactly as before.
+const adminCats = ref([])
+try {
+  adminCats.value = listCategories('phone').filter((c) => c.visible)
+} catch {
+  adminCats.value = []
+}
 
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase()
   let list = PHONES.slice()
   if (brandFilter.value !== 'all') {
     list = list.filter((p) => p.brand === brandFilter.value)
+  }
+  if (catFilter.value) {
+    list = list.filter((p) => getProductCategory('phone', p.id) === catFilter.value)
   }
   if (q) {
     list = list.filter(
@@ -102,6 +134,7 @@ function clearFilters() {
   brandFilter.value = 'all'
   search.value = ''
   sortBy.value = 'expensive'
+  catFilter.value = null
 }
 </script>
 

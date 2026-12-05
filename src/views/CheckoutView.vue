@@ -111,6 +111,10 @@
               <span>تخفیف<span v-if="promo"> (کد {{ promo.code }})</span></span>
               <b>− {{ faPrice(cartDiscountTotal) }} تومان</b>
             </div>
+            <div v-if="groupDiscountAmount > 0" class="summary-row discount">
+              <span>تخفیف گروه کاربری ({{ groupInfo.group.name }}) — {{ faDigits(groupInfo.pct) }}٪</span>
+              <b>− {{ faPrice(groupDiscountAmount) }} تومان</b>
+            </div>
             <div class="summary-row">
               <span>هزینه ارسال</span>
               <b v-if="cartShipping === 0">رایگان</b>
@@ -118,7 +122,7 @@
             </div>
             <div class="summary-row total">
               <span>مبلغ قابل پرداخت</span>
-              <b>{{ faPrice(cartPayable) }} تومان</b>
+              <b>{{ faPrice(finalPayable) }} تومان</b>
             </div>
           </div>
           <div class="modal-actions">
@@ -171,7 +175,8 @@ import {
   cart, cartTotal, cartDiscountTotal, cartShipping, cartPayable, promo,
   clearCart, clearPromo, makeTrackingCode, saveOrder, isValidMobile, toFa, toEnDigits,
 } from '../data/cart.js'
-import { currentUser } from '../data/auth.js'
+import { currentUser, getStoredUser } from '../data/auth.js'
+import { getUserGroup, getGroupDiscount } from '../data/groups.js'
 import { faDigits, faPrice, PROVINCES, DELIVERY_SLOTS } from '../data/store.js'
 import { go, link } from '../router.js'
 
@@ -189,6 +194,20 @@ const cities = computed(() => {
   const p = PROVINCES.find((x) => x.name === form.province)
   return p ? p.cities : []
 })
+
+// Group discount for the signed-in user only (guest checkout: none).
+// Percent off the items subtotal (cartTotal), before shipping.
+const groupInfo = computed(() => {
+  const user = getStoredUser() || currentUser.value
+  if (!user || !user.mobile) return { pct: 0, group: null }
+  const pct = getGroupDiscount(user.mobile)
+  if (!pct) return { pct: 0, group: null }
+  return { pct, group: getUserGroup(user.mobile) }
+})
+const groupDiscountAmount = computed(() =>
+  groupInfo.value.pct ? Math.round((cartTotal.value * groupInfo.value.pct) / 100) : 0,
+)
+const finalPayable = computed(() => cartPayable.value - groupDiscountAmount.value)
 
 watch(() => form.province, () => {
   form.city = ''
@@ -252,9 +271,10 @@ function placeOrder() {
     code: makeTrackingCode(),
     items: cart.map((c) => ({ ...c })),
     total: cartTotal.value,
-    discount: cartDiscountTotal.value,
+    discount: cartDiscountTotal.value + groupDiscountAmount.value,
+    groupDiscount: groupDiscountAmount.value,
     shipping: cartShipping.value,
-    payable: cartPayable.value,
+    payable: finalPayable.value,
     promoCode: promo.value ? promo.value.code : '',
     customer: {
       name: form.name.trim(),
