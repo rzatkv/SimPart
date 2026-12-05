@@ -13,8 +13,12 @@
 //   '/detector'                -> rand-type detector
 //   '/blog'                    -> blog list
 //   '/blog/:slug'              -> blog article
-//   '/post-ad'                 -> post an ad
 //   '/login'                   -> login / register
+//   '/panel'                   -> user panel dashboard (buyer only)
+//   '/panel/<section>'         -> panel section (profile, change-password,
+//                                 contacts, bookmarks, messages, tickets,
+//                                 visits, orders, addresses, wallet,
+//                                 notifications)
 import { ref } from 'vue'
 
 export const route = ref({ name: 'home', params: {}, path: '/' })
@@ -32,7 +36,13 @@ export function parseHash(hash) {
     return { name: 'sim', params, path: raw }
   }
   if (first === 'blog' && second) return { name: 'blog-article', params: { slug: second }, path: raw }
-  const known = ['phones', 'accessories', 'cart', 'checkout', 'landline', 'domain', 'pricing', 'detector', 'blog', 'post-ad', 'login']
+  if (first === 'panel') {
+    const sections = ['profile', 'change-password', 'contacts', 'bookmarks', 'messages', 'tickets', 'visits', 'orders', 'addresses', 'wallet', 'notifications']
+    if (!second) return { name: 'panel', params: { section: '' }, path: '/panel' }
+    if (sections.includes(second)) return { name: 'panel', params: { section: second }, path: raw }
+    return { name: 'panel', params: { section: '' }, path: '/panel' }
+  }
+  const known = ['phones', 'accessories', 'cart', 'checkout', 'landline', 'domain', 'pricing', 'detector', 'blog', 'login']
   if (known.includes(first)) return { name: first, params: {}, path: raw }
   return { name: 'home', params: {}, path: '/' }
 }

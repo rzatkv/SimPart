@@ -43,7 +43,6 @@
           <ul class="footer-links">
             <li><a :href="link('/')" @click.prevent="go('/')">صفحه اصلی</a></li>
             <li><a :href="link('/blog')" @click.prevent="go('/blog')">وبلاگ</a></li>
-            <li><a :href="link('/post-ad')" @click.prevent="go('/post-ad')">ثبت آگهی</a></li>
             <li><a :href="link('/login')" @click.prevent="go('/login')">ورود / ثبت‌نام</a></li>
             <li><button @click="$emit('track-order')">پیگیری سفارش</button></li>
           </ul>

@@ -2,9 +2,11 @@
 
 Reza ordered: rebuild SimPart's user-facing template to CLOSELY resemble rond.ir,
 keeping HIS hero slider. User-side ONLY. **VueJS ONLY — zero React anywhere.**
-No admin side. No backend (static demo; client-side localStorage like the
-existing cart/orders). No user panel yet (Reza will provide a rond.ir account
-first — DO NOT build panel pages).
+No admin side. Backend: user-side Laravel + MySQL now in progress (staging
+~/workspace/simpart-backend/, parent coordinates the repo push; static demo stays
+live). User panel: rond.ir account provided + panel inspected 2026-12-05
+(Digikala UX + rond fields); panel build is the next round. Static demo still
+client-side localStorage for cart/orders until the backend wires in.
 
 ## What already exists — DO NOT break
 - `~/workspace/simpart/` — Vite + Vue 3 static app, base `/SimPart/`, demo
@@ -14,9 +16,11 @@ first — DO NOT build panel pages).
   `src/fonts.css`, `index.html` (fa, RTL)
 - `src/components/HeroSlider.vue` — hero slider: VIDEO FIRST, swipe/drag, auto-advance,
   3 slides (video + 2 photos). **DO NOT MODIFY.** HomeView imports it as-is.
-- `src/components/CartDrawer.vue`, `CheckoutModal.vue`, `TrackOrderModal.vue` —
-  cart + checkout + SP- tracking (localStorage `simpart-cart` / `simpart-orders`).
-  **DO NOT MODIFY.** App.vue keeps rendering them.
+- `src/components/CartDrawer.vue`, `TrackOrderModal.vue` —
+  cart + SP- tracking (localStorage `simpart-cart` / `simpart-orders`).
+  **DO NOT MODIFY.** App.vue keeps rendering them. (CheckoutModal.vue was
+  DELETED from remote main 2026-12-05, commit 648fdc3 — dead, unreferenced;
+  checkout is now CheckoutView.vue.)
 - `src/components/ProductCard.vue` / `PhoneCard.vue` — reuse as-is for product grids.
   Product shape: `{id, operator, number, type: 'permanent'|'credit', price, top, best,
   round, status?, condition?}`. Phone shape: `{id, brand, model, ram, storage, price}`.
@@ -58,10 +62,48 @@ first — DO NOT build panel pages).
 | `/blog/:slug` | blog-article | `BlogArticleView.vue` | `params` |
 | `/post-ad` | post-ad | `PostAdView.vue` | — |
 | `/login` | login | `AuthView.vue` | — |
+| `/panel` | panel | `src/views/panel/PanelDashboard.vue` | `params.section=''` |
+| `/panel/<section>` | panel | section view (see below) | `params.section` |
+| `/panel/profile` + `/panel/change-password` | panel | `PanelProfile.vue` | `section` prop |
+| `/panel/contacts` | panel | `PanelContacts.vue` | — |
+| `/panel/orders` | panel | `PanelOrders.vue` | — |
+| `/panel/addresses` | panel | `PanelAddresses.vue` | — |
+| `/panel/bookmarks` | panel | `PanelBookmarks.vue` | — |
+| `/panel/messages` | panel | `PanelMessages.vue` | — |
+| `/panel/tickets` | panel | `PanelTickets.vue` | — |
+| `/panel/visits` | panel | `PanelVisits.vue` | — |
+| `/panel/wallet` | panel | `PanelWallet.vue` | — |
+| `/panel/notifications` | panel | `PanelNotifications.vue` | — |
+
+## User panel — DELIVERED 2026-12-05 (buyer-only, localStorage demo)
+- Auth: `AuthView.vue` — login (mobile + password + demo 5-digit captcha),
+  register حقیقی/حقوقی with rond fields (province→city, national code, legal
+  rep + company sections); forgot-password inline form; `src/data/auth.js`
+  (`register`/`login`/`logout`/`changePassword`/`resetPassword`/`updateEmail`/
+  `getStoredUser`, localStorage `simpart-users` / `simpart-user`).
+- Panel: `src/views/panel/` — `PanelLayout.vue` (sidebar per `nav.js`, topbar
+  with wallet chip, login gate) + `PanelDashboard.vue` (self-wrapped),
+  `PanelProfile.vue` (profile + change-password, self-wrapped),
+  `PanelContacts.vue` (self-wrapped), `PanelOrders.vue` (real `simpart-orders`
+  only, never seeded; reorder via `addToCart`), `PanelAddresses.vue`,
+  `PanelBookmarks.vue`, `PanelMessages.vue`, `PanelTickets.vue` (new ticket:
+  title, section, department, text, file ≤10MB), `PanelVisits.vue`,
+  `PanelWallet.vue` (demo top-up, no real payment), `PanelNotifications.vue`
+  (mark-all-read). Data: `src/data/panel.js` (localStorage stores, demo seeds
+  on first use). Wired in `src/router.js` (`#/panel[/<section>]`) + `src/App.vue`
+  (self-wrapped views mounted directly, plain sections wrapped in PanelLayout).
+- BUYER-ONLY (user, 2026-12-05 19:43–19:44): NO listing/ad-posting, NO tariffs,
+  NO store creation. `PostAdView.vue` DELETED from local tree + `post-ad` route
+  + every «ثبت آگهی» link (header desktop + mobile, footer) removed 2026-12-05.
+  NOTE: push-files cannot delete remote files — `PostAdView.vue` still exists
+  on GitHub main until deleted via the browser route (same as CheckoutModal.vue).
+- Known gap: reorder carries the final discounted price but not the
+  `discountPct` line, so a reordered discounted item shows no discount line in
+  the cart (price itself is exact).
 
 ## File ownership (NO two workers touch the same file)
 - **A — shell**: `src/App.vue` (rewrite: header + routed `<component :is>` + footer +
-  CartDrawer/CheckoutModal/TrackOrderModal + toast; keep theme toggle, cart, track,
+  CartDrawer/TrackOrderModal + toast; keep theme toggle, cart, track,
   checkout flows working), `src/components/SiteHeader.vue` (rewrite rond-like),
   `src/components/SiteFooter.vue` (rewrite rond-like).
 - **B — homepage**: `src/views/HomeView.vue` + `src/components/home/*.vue`
@@ -70,11 +112,12 @@ first — DO NOT build panel pages).
 - **C — shops**: `src/views/SimShopView.vue`, `PhonesView.vue`, `AccessoriesView.vue`.
 - **D — tools + landline + domain**: `src/views/PricingView.vue`, `DetectorView.vue`,
   `LandlineView.vue`, `DomainView.vue`.
-- **E — blog + post-ad + auth**: `src/views/BlogListView.vue`, `BlogArticleView.vue`,
-  `PostAdView.vue`, `AuthView.vue`.
+- **E — blog + auth**: `src/views/BlogListView.vue`, `BlogArticleView.vue`,
+  `AuthView.vue`. (`PostAdView.vue` DELETED 2026-12-05 — buyer-only panel,
+  user confirmed; see panel section above.)
 - **NOBODY touches**: `src/style.css`, `src/data/store.js`, `src/data/cart.js`,
   `src/data/auth.js`, `src/router.js`, `src/main.js`, `vite.config.js`, `index.html`,
-  `HeroSlider.vue`, `CartDrawer.vue`, `CheckoutModal.vue`, `TrackOrderModal.vue`,
+  `HeroSlider.vue`, `CartDrawer.vue`, `TrackOrderModal.vue`,
   `ProductCard.vue`, `PhoneCard.vue`, `SimPartLogo.vue`, `ProductsSection.vue`,
   `OperatorsSection.vue` (old sections stay unused; do not delete).
 - **main.js**: A must add `initRouter()` call (import from `./router.js`) — A owns

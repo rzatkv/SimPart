@@ -6,7 +6,16 @@
     @track-order="openTrack('')"
   />
   <main>
-    <component :is="viewComponent" v-bind="viewProps" @track-order="openTrack" />
+    <template v-if="route.name === 'panel'">
+      <!-- PanelDashboard / PanelProfile / PanelContacts wrap themselves in
+           PanelLayout; the other section views are plain sections, so App
+           wraps them in PanelLayout here. -->
+      <component :is="panelComponent" v-if="panelSelfContained" v-bind="panelProps" @track-order="openTrack" />
+      <PanelLayout v-else :section="panelPath">
+        <component :is="panelComponent" @track-order="openTrack" />
+      </PanelLayout>
+    </template>
+    <component v-else :is="viewComponent" v-bind="viewProps" @track-order="openTrack" />
   </main>
   <SiteFooter @track-order="openTrack('')" />
 
@@ -43,8 +52,19 @@ import PricingView from './views/PricingView.vue'
 import DetectorView from './views/DetectorView.vue'
 import BlogListView from './views/BlogListView.vue'
 import BlogArticleView from './views/BlogArticleView.vue'
-import PostAdView from './views/PostAdView.vue'
 import AuthView from './views/AuthView.vue'
+import PanelLayout from './views/panel/PanelLayout.vue'
+import PanelDashboard from './views/panel/PanelDashboard.vue'
+import PanelProfile from './views/panel/PanelProfile.vue'
+import PanelContacts from './views/panel/PanelContacts.vue'
+import PanelOrders from './views/panel/PanelOrders.vue'
+import PanelAddresses from './views/panel/PanelAddresses.vue'
+import PanelBookmarks from './views/panel/PanelBookmarks.vue'
+import PanelMessages from './views/panel/PanelMessages.vue'
+import PanelTickets from './views/panel/PanelTickets.vue'
+import PanelVisits from './views/panel/PanelVisits.vue'
+import PanelWallet from './views/panel/PanelWallet.vue'
+import PanelNotifications from './views/panel/PanelNotifications.vue'
 import { route, go } from './router.js'
 import { toastMsg } from './data/cart.js'
 
@@ -66,9 +86,39 @@ const viewMap = {
   detector: DetectorView,
   blog: BlogListView,
   'blog-article': BlogArticleView,
-  'post-ad': PostAdView,
   login: AuthView,
 }
+
+// Buyer-only panel (no listing/ad-posting, no tariffs, no store creation).
+// Dashboard / profile / contacts wrap themselves in PanelLayout;
+// the rest are plain sections wrapped by App.vue (see template).
+const PANEL_SECTIONS = {
+  '': PanelDashboard,
+  profile: PanelProfile,
+  'change-password': PanelProfile,
+  contacts: PanelContacts,
+  orders: PanelOrders,
+  addresses: PanelAddresses,
+  bookmarks: PanelBookmarks,
+  messages: PanelMessages,
+  tickets: PanelTickets,
+  visits: PanelVisits,
+  wallet: PanelWallet,
+  notifications: PanelNotifications,
+}
+
+const PANEL_SELF_CONTAINED = new Set(['', 'profile', 'change-password', 'contacts'])
+
+const panelSection = computed(() => route.value.params.section || '')
+const panelComponent = computed(() => PANEL_SECTIONS[panelSection.value] || PanelDashboard)
+const panelSelfContained = computed(() => PANEL_SELF_CONTAINED.has(panelSection.value))
+const panelPath = computed(() => (panelSection.value ? `/panel/${panelSection.value}` : '/panel'))
+const panelProps = computed(() => {
+  if (panelSection.value === 'profile' || panelSection.value === 'change-password') {
+    return { section: panelSection.value }
+  }
+  return {}
+})
 
 const viewComponent = computed(() => viewMap[route.value.name] || HomeView)
 

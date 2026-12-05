@@ -68,9 +68,6 @@
         <a class="nav-link" :class="{ active: route.name === 'blog' || route.name === 'blog-article' }" :href="link('/blog')" @click.prevent="go('/blog')">
           اخبار
         </a>
-        <a class="nav-link" :class="{ active: route.name === 'post-ad' }" :href="link('/post-ad')" @click.prevent="go('/post-ad')">
-          ثبت آگهی
-        </a>
       </nav>
 
       <div class="header-actions">
@@ -127,7 +124,6 @@
       <a class="nav-link" :href="link('/pricing')" @click.prevent="go('/pricing'); mobileOpen = false">قیمت‌گذاری سیم‌کارت</a>
       <a class="nav-link" :href="link('/detector')" @click.prevent="go('/detector'); mobileOpen = false">تشخیص نوع رند</a>
       <a class="nav-link" :href="link('/blog')" @click.prevent="go('/blog'); mobileOpen = false">اخبار</a>
-      <a class="nav-link" :href="link('/post-ad')" @click.prevent="go('/post-ad'); mobileOpen = false">ثبت آگهی</a>
       <a v-if="!currentUser" class="nav-link" :href="link('/login')" @click.prevent="go('/login'); mobileOpen = false">ورود / ثبت‌نام</a>
       <button class="nav-link" @click="mobileOpen = false; $emit('track-order')">پیگیری سفارش</button>
     </div>
