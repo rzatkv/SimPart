@@ -2,9 +2,11 @@
   <div class="home-view">
     <HeroSlider @cta="onSliderCta" />
     <OperatorStrip />
-    <VitrinShowcase />
+    <div class="container vitrin-search-row">
+      <SimFilterPanel side @apply="tableFilters = $event" />
+      <VitrinShowcase side />
+    </div>
     <SimResultsTable :filters="tableFilters" />
-    <SimFilterPanel @apply="tableFilters = $event" />
 
     <section class="section" aria-label="محصولات برتر">
       <div class="container">
@@ -97,6 +99,29 @@ function onSliderCta(category) {
 .home-view {
   max-width: 100%;
   overflow-x: clip;
+}
+/* Search beside VITRIN, one row on desktop (search at the RTL start, VITRIN
+   takes the rest); stacked, still adjacent, on narrow screens. */
+.vitrin-search-row {
+  display: flex;
+  gap: 24px;
+  align-items: stretch;
+  padding-top: 44px;
+}
+.vitrin-search-row > .filter-section {
+  flex: 0 0 360px;
+}
+.vitrin-search-row > .vitrin {
+  flex: 1 1 auto;
+}
+@media (max-width: 1024px) {
+  .vitrin-search-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vitrin-search-row > .filter-section {
+    flex: none;
+  }
 }
 .more-link {
   font-size: 13px;

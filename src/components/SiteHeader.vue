@@ -12,11 +12,11 @@
         <a class="nav-link" :class="{ active: route.name === 'sim' }" :href="link('/sim')" @click.prevent="go('/sim')">
           سیم‌کارت
         </a>
-        <a class="nav-link nav-secondary" :class="{ active: route.name === 'landline' }" :href="link('/landline')" @click.prevent="go('/landline')">
-          تلفن ثابت
+        <a class="nav-link" :class="{ active: route.name === 'phones' }" :href="link('/phones')" @click.prevent="go('/phones')">
+          موبایل
         </a>
-        <a class="nav-link nav-secondary" :class="{ active: route.name === 'domain' }" :href="link('/domain')" @click.prevent="go('/domain')">
-          دامنه
+        <a class="nav-link" :class="{ active: route.name === 'accessories' }" :href="link('/accessories')" @click.prevent="go('/accessories')">
+          لوازم جانبی
         </a>
         <div class="nav-shop" :class="{ open: catOpen }">
           <button
@@ -46,10 +46,8 @@
             </div>
             <div class="mega-col">
               <h5>دسته‌های فروشگاه</h5>
-              <a :href="link('/phones')" @click.prevent="pick('/phones')">گوشی موبایل</a>
+              <a :href="link('/phones')" @click.prevent="pick('/phones')">موبایل</a>
               <a :href="link('/accessories')" @click.prevent="pick('/accessories')">لوازم جانبی</a>
-              <a :href="link('/landline')" @click.prevent="pick('/landline')">تلفن ثابت</a>
-              <a :href="link('/domain')" @click.prevent="pick('/domain')">دامنه</a>
             </div>
             <div class="mega-col">
               <h5>نوع سیم‌کارت</h5>
@@ -124,10 +122,8 @@
           {{ op.name }}
         </a>
       </div>
-      <a class="nav-link" :href="link('/phones')" @click.prevent="go('/phones'); mobileOpen = false">گوشی موبایل</a>
+      <a class="nav-link" :href="link('/phones')" @click.prevent="go('/phones'); mobileOpen = false">موبایل</a>
       <a class="nav-link" :href="link('/accessories')" @click.prevent="go('/accessories'); mobileOpen = false">لوازم جانبی</a>
-      <a class="nav-link" :href="link('/landline')" @click.prevent="go('/landline'); mobileOpen = false">تلفن ثابت</a>
-      <a class="nav-link" :href="link('/domain')" @click.prevent="go('/domain'); mobileOpen = false">دامنه</a>
       <a class="nav-link" :href="link('/pricing')" @click.prevent="go('/pricing'); mobileOpen = false">قیمت‌گذاری سیم‌کارت</a>
       <a class="nav-link" :href="link('/detector')" @click.prevent="go('/detector'); mobileOpen = false">تشخیص نوع رند</a>
       <a class="nav-link" :href="link('/blog')" @click.prevent="go('/blog'); mobileOpen = false">اخبار</a>

@@ -1,9 +1,9 @@
 <template>
-  <section class="section vitrin" aria-label="ویترین هوشمند">
+  <section class="section vitrin" :class="{ side }" aria-label="ویترین هوشمند">
     <div class="container">
       <div class="section-head">
         <h2>ویترین <span class="grad">هوشمند</span></h2>
-        <p>فروشندگان منتخب سیم‌پارت</p>
+        <p>سیم‌کارت‌های منتخب سیم‌پارت</p>
       </div>
       <div
         class="vitrin-wrap"
@@ -16,16 +16,19 @@
           </svg>
         </button>
         <div ref="trackRef" class="vitrin-track">
-          <article v-for="seller in SELLERS" :key="seller.id" class="vitrin-card">
+          <article v-for="sim in featuredSims" :key="sim.id" class="vitrin-card">
             <div class="vitrin-top">
-              <span class="vitrin-name">{{ seller.name }}</span>
-              <span class="vitrin-badge">{{ seller.badge }}</span>
+              <span class="vitrin-op"><span class="op-dot" :style="{ background: operatorByKey(sim.operator).color }"></span>{{ operatorByKey(sim.operator).name }}</span>
+              <span v-if="sim.round" class="vitrin-badge">رند</span>
+              <span v-else-if="sim.discountPct" class="vitrin-badge off">{{ faDigits(sim.discountPct) }}٪ تخفیف</span>
             </div>
-            <div class="vitrin-city">{{ seller.city }}</div>
-            <div class="vitrin-numbers" dir="ltr">
-              <span v-for="n in seller.numbers.slice(0, 2)" :key="n">{{ faDigits(n) }}</span>
+            <div class="vitrin-number" dir="ltr">{{ faDigits(sim.number) }}</div>
+            <div class="vitrin-city">{{ TYPE_LABEL[sim.type] }}</div>
+            <div class="vitrin-price">
+              <span v-if="sim.discountPct" class="old-price">{{ faPrice(oldPrice(sim)) }} تومان</span>
+              <span class="price">{{ faPrice(sim.price) }} تومان</span>
             </div>
-            <a class="vitrin-link" :href="link('/sim')">مشاهده شماره‌ها</a>
+            <button class="vitrin-add" @click="add(sim)">افزودن به سبد خرید</button>
           </article>
         </div>
         <button class="vitrin-arrow next" @click="scrollByCard(1)" aria-label="بعدی">
@@ -39,12 +42,41 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { SELLERS, faDigits } from '../../data/store.js'
-import { link } from '../../router.js'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { PRODUCTS, operatorByKey, TYPE_LABEL, faDigits, faPrice } from '../../data/store.js'
+import { addToCart } from '../../data/cart.js'
+
+defineProps({
+  // In-row mode: the section sits beside the search panel — no outer
+  // section padding / container of its own, it fills the row instead.
+  side: { type: Boolean, default: false },
+})
 
 const trackRef = ref(null)
 let timer = null
+
+// SIM-card showcase: rond numbers first, then top SIMs.
+const featuredSims = computed(() => {
+  const rond = PRODUCTS.filter((p) => p.round)
+  const top = PRODUCTS.filter((p) => p.top && !p.round)
+  return [...rond, ...top].slice(0, 8)
+})
+
+function oldPrice(sim) {
+  return sim.discountPct ? Math.round(sim.price / (1 - sim.discountPct / 100)) : 0
+}
+
+function add(sim) {
+  const operator = operatorByKey(sim.operator)
+  addToCart({
+    key: `sim-${sim.id}`,
+    kind: 'sim',
+    title: sim.number,
+    subtitle: `${operator.name} — ${TYPE_LABEL[sim.type]}`,
+    price: sim.price,
+    discountPct: sim.discountPct || 0,
+  })
+}
 
 function cardWidth() {
   const el = trackRef.value
@@ -132,10 +164,19 @@ onBeforeUnmount(stop)
   justify-content: space-between;
   gap: 8px;
 }
-.vitrin-name {
-  font-size: 16px;
+.vitrin-op {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--text);
+}
+.op-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
 }
 .vitrin-badge {
   font-size: 11px;
@@ -146,17 +187,47 @@ onBeforeUnmount(stop)
   color: #fff;
   white-space: nowrap;
 }
+.vitrin-badge.off {
+  background: var(--danger, #dc2626);
+}
+.vitrin-number {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
 .vitrin-city {
   font-size: 13px;
   color: var(--muted);
 }
-.vitrin-numbers {
+.vitrin-price {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 15px;
-  font-weight: 700;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.vitrin-price .price {
+  font-size: 16px;
+  font-weight: 800;
   color: var(--text);
+}
+.vitrin-price .old-price {
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.vitrin-add {
+  margin-top: 4px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 16px;
+  background: var(--rond-teal);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.vitrin-add:hover {
+  filter: brightness(1.12);
 }
 .vitrin-link {
   margin-top: 4px;
@@ -188,6 +259,16 @@ onBeforeUnmount(stop)
 }
 .vitrin-arrow.next {
   left: -14px;
+}
+/* In-row mode: no section padding / inner container — the row provides it. */
+.vitrin.side {
+  padding: 0;
+  min-width: 0;
+}
+.vitrin.side > .container {
+  width: 100%;
+  max-width: none;
+  padding: 0;
 }
 @media (max-width: 768px) {
   .vitrin-arrow {

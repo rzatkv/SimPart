@@ -1,5 +1,5 @@
 <template>
-  <section class="section filter-section" aria-label="جستجو">
+  <section class="section filter-section" :class="{ side }" aria-label="جستجو">
     <div class="container">
       <div class="filter-panel">
         <div class="filter-header">جستجو</div>
@@ -62,7 +62,7 @@
           <a class="shop-link" :href="link('/sim')">مشاهده همه در فروشگاه سیم‌کارت</a>
         </div>
         <p v-if="applied" class="applied-note">
-          فیلتر اعمال شد — جدول «سیم‌کارت‌های رند» بالا با همین فیلتر به‌روز شد.
+          فیلتر اعمال شد — جدول «سیم‌کارت‌های رند» پایین با همین فیلتر به‌روز شد.
         </p>
       </div>
     </div>
@@ -75,6 +75,12 @@ import { OPERATORS } from '../../data/store.js'
 import { link } from '../../router.js'
 
 const emit = defineEmits(['apply'])
+
+// In-row mode: the panel sits beside VITRIN — no outer section padding /
+// container of its own, and fields stack in one column.
+defineProps({
+  side: { type: Boolean, default: false },
+})
 
 const form = reactive({
   operator: '',
@@ -217,6 +223,23 @@ function reset() {
   padding: 0 20px 18px;
   font-size: 13px;
   color: var(--muted);
+}
+/* In-row mode: no section padding / inner container — the row provides it,
+   and the fields stack in a single column. */
+.filter-section.side {
+  padding: 0;
+  min-width: 0;
+}
+.filter-section.side > .container {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.filter-section.side .filter-body {
+  grid-template-columns: 1fr;
+}
+.filter-section.side .check {
+  padding-top: 0;
 }
 @media (max-width: 768px) {
   .filter-body {
