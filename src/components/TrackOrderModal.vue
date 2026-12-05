@@ -44,6 +44,26 @@
             <span>{{ faDigits(item.title) }} × {{ faDigits(item.qty) }}</span>
             <b>{{ faPrice(item.price * item.qty) }} تومان</b>
           </div>
+          <div v-if="found.customer && found.customer.province" class="summary-row">
+            <span>آدرس تحویل</span>
+            <b>{{ found.customer.province }}، {{ found.customer.city }}، {{ found.customer.address }}</b>
+          </div>
+          <div v-if="found.deliverySlot" class="summary-row">
+            <span>زمان تحویل</span>
+            <b>{{ found.deliverySlot }}</b>
+          </div>
+          <div v-if="found.discount" class="summary-row">
+            <span>تخفیف</span>
+            <b>− {{ faPrice(found.discount) }} تومان</b>
+          </div>
+          <div v-if="found.shipping !== undefined" class="summary-row">
+            <span>هزینه ارسال</span>
+            <b>{{ found.shipping === 0 ? 'رایگان' : faPrice(found.shipping) + ' تومان' }}</b>
+          </div>
+          <div v-if="found.payable" class="summary-row total">
+            <span>مبلغ قابل پرداخت</span>
+            <b>{{ faPrice(found.payable) }} تومان</b>
+          </div>
           <div class="summary-row total">
             <span>جمع کل</span>
             <b>{{ faPrice(found.total) }} تومان</b>

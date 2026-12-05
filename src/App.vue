@@ -1,35 +1,21 @@
 <template>
   <SiteHeader
     :theme="theme"
-    :category="category"
-    :active="activeSection"
     @toggle-theme="toggleTheme"
-    @select-category="selectCategory"
-    @go-home="goHome"
-    @go-products="goProducts"
-    @go-operators="goOperators"
     @open-cart="cartOpen = true"
     @track-order="openTrack('')"
   />
   <main>
-    <HeroSlider @cta="selectCategory" />
-    <ProductsSection :category="category" @clear-filter="category = 'all'" />
-    <PhonesSection :category="category" />
-    <OperatorsSection />
+    <component :is="viewComponent" v-bind="viewProps" @track-order="openTrack" />
   </main>
-  <SiteFooter @navigate="onFooterNavigate" />
+  <SiteFooter @track-order="openTrack('')" />
 
   <CartDrawer
     :open="cartOpen"
     @close="cartOpen = false"
-    @checkout="cartOpen = false; checkoutOpen = true"
+    @checkout="cartOpen = false; go('/cart')"
+    @go-cart="cartOpen = false; go('/cart')"
     @track-order="cartOpen = false; openTrack('')"
-    @go-products="goProducts"
-  />
-  <CheckoutModal
-    :open="checkoutOpen"
-    @close="checkoutOpen = false"
-    @track-order="(code) => { checkoutOpen = false; openTrack(code) }"
   />
   <TrackOrderModal
     :open="trackOpen"
@@ -40,25 +26,58 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import SiteHeader from './components/SiteHeader.vue'
-import HeroSlider from './components/HeroSlider.vue'
-import ProductsSection from './components/ProductsSection.vue'
-import PhonesSection from './components/PhonesSection.vue'
-import OperatorsSection from './components/OperatorsSection.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import CartDrawer from './components/CartDrawer.vue'
-import CheckoutModal from './components/CheckoutModal.vue'
 import TrackOrderModal from './components/TrackOrderModal.vue'
+import HomeView from './views/HomeView.vue'
+import SimShopView from './views/SimShopView.vue'
+import PhonesView from './views/PhonesView.vue'
+import AccessoriesView from './views/AccessoriesView.vue'
+import CartView from './views/CartView.vue'
+import CheckoutView from './views/CheckoutView.vue'
+import LandlineView from './views/LandlineView.vue'
+import DomainView from './views/DomainView.vue'
+import PricingView from './views/PricingView.vue'
+import DetectorView from './views/DetectorView.vue'
+import BlogListView from './views/BlogListView.vue'
+import BlogArticleView from './views/BlogArticleView.vue'
+import PostAdView from './views/PostAdView.vue'
+import AuthView from './views/AuthView.vue'
+import { route, go } from './router.js'
 import { toastMsg } from './data/cart.js'
 
 const theme = ref('dark')
-const category = ref('all')
-const activeSection = ref('home')
 const cartOpen = ref(false)
-const checkoutOpen = ref(false)
 const trackOpen = ref(false)
 const trackCode = ref('')
+
+const viewMap = {
+  home: HomeView,
+  sim: SimShopView,
+  phones: PhonesView,
+  accessories: AccessoriesView,
+  cart: CartView,
+  checkout: CheckoutView,
+  landline: LandlineView,
+  domain: DomainView,
+  pricing: PricingView,
+  detector: DetectorView,
+  blog: BlogListView,
+  'blog-article': BlogArticleView,
+  'post-ad': PostAdView,
+  login: AuthView,
+}
+
+const viewComponent = computed(() => viewMap[route.value.name] || HomeView)
+
+const viewProps = computed(() => {
+  if (route.value.name === 'sim' || route.value.name === 'blog-article') {
+    return { params: route.value.params }
+  }
+  return {}
+})
 
 function applyTheme() {
   document.documentElement.dataset.theme = theme.value
@@ -74,57 +93,9 @@ function toggleTheme() {
   applyTheme()
 }
 
-function scrollToId(id) {
-  const el = document.getElementById(id)
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
-function selectCategory(key) {
-  category.value = key
-  activeSection.value = 'shop'
-  scrollToId(key === 'phones' ? 'phones' : 'products')
-}
-
-function goHome() {
-  activeSection.value = 'home'
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-function goProducts() {
-  activeSection.value = 'shop'
-  scrollToId('products')
-}
-
-function goOperators() {
-  activeSection.value = 'operators'
-  scrollToId('operators')
-}
-
-function goPhones() {
-  category.value = 'phones'
-  activeSection.value = 'shop'
-  scrollToId('phones')
-}
-
 function openTrack(code) {
   trackCode.value = code || ''
   trackOpen.value = true
-}
-
-function onFooterNavigate(where) {
-  if (where === 'home') goHome()
-  if (where === 'products') goProducts()
-  if (where === 'top') {
-    activeSection.value = 'shop'
-    scrollToId('products')
-  }
-  if (where === 'best') {
-    activeSection.value = 'shop'
-    scrollToId('bestsellers')
-  }
-  if (where === 'operators') goOperators()
-  if (where === 'phones') goPhones()
-  if (where === 'track') openTrack('')
 }
 
 onMounted(() => {

@@ -9,7 +9,17 @@
   --radius: 18px;
   --radius-sm: 12px;
   --font: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  /* Rond-like template palette (pixel-verified from rond.ir) */
+  --rond-teal: #01455f;
+  --rond-cyan: #4bd5dd;
+  --rond-yellow: #ffcb08;
+  --rond-blue: #add8e6;
+  --rond-orange: #f09010;
+  --rond-gray-btn: #d7dce0;
 }
+
+html, body { overflow-x: hidden; }
+img, video { max-width: 100%; }
 
 html[data-theme='dark'] {
   --bg: #0d1026;
@@ -846,3 +856,21 @@ button { font-family: var(--font); cursor: pointer; }
   .slide { min-height: 280px; }
 }
 
+
+/* ---------- Discount (Digikala-style cart) ---------- */
+.discount-badge {
+  background: #dc2626;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+.old-price {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  text-decoration: line-through;
+}

@@ -7,6 +7,7 @@
       </span>
       <span v-if="product.round" class="product-badge round">رند</span>
       <span v-else-if="badge" class="product-badge">{{ badge }}</span>
+      <span v-if="product.discountPct" class="discount-badge">٪{{ faDigits(product.discountPct) }} تخفیف</span>
     </div>
     <div class="product-number" dir="ltr">{{ faDigits(product.number) }}</div>
     <div class="product-type">
@@ -14,6 +15,7 @@
       <span class="type-chip">{{ TYPE_LABEL[product.type] }}</span>
     </div>
     <div class="product-price">
+      <s v-if="product.discountPct" class="old-price">{{ faPrice(oldPrice) }} تومان</s>
       <b>{{ faPrice(product.price) }}</b>
       <span>تومان</span>
     </div>
@@ -32,6 +34,9 @@ const props = defineProps({
 })
 
 const operator = computed(() => operatorByKey(props.product.operator))
+const oldPrice = computed(() =>
+  props.product.discountPct ? Math.round(props.product.price / (1 - props.product.discountPct / 100)) : 0,
+)
 
 function add() {
   addToCart({
@@ -40,6 +45,7 @@ function add() {
     title: props.product.number,
     subtitle: `${operator.value.name} — ${TYPE_LABEL[props.product.type]}`,
     price: props.product.price,
+    discountPct: props.product.discountPct || 0,
   })
 }
 </script>

@@ -38,6 +38,7 @@
           </div>
           <p class="drawer-note">پرداخت فعلاً غیرفعال است — نسخه نمایشی؛ سفارش فقط در همین مرورگر ذخیره می‌شود.</p>
           <button class="slide-cta drawer-checkout" @click="$emit('checkout')">ادامه و ثبت سفارش</button>
+          <button class="drawer-track" @click="$emit('go-cart')">مشاهده سبد خرید</button>
           <button class="drawer-track" @click="$emit('track-order')">پیگیری سفارش</button>
         </div>
       </template>
@@ -53,7 +54,7 @@ defineProps({
   open: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['close', 'checkout', 'track-order', 'go-products'])
+const emit = defineEmits(['close', 'checkout', 'go-cart', 'track-order', 'go-products'])
 
 function goProducts() {
   emit('close')
