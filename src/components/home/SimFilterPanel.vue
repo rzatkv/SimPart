@@ -225,7 +225,9 @@ function reset() {
   color: var(--muted);
 }
 /* In-row mode: no section padding / inner container — the row provides it,
-   and the fields stack in a single column. */
+   and the fields stack in a single column on phones. Beside VITRIN the panel
+   is COMPACT (two-column fields, tighter spacing) so its height balances the
+   VITRIN instead of towering over it and leaving dead space underneath. */
 .filter-section.side {
   padding: 0;
   min-width: 0;
@@ -234,12 +236,46 @@ function reset() {
   width: 100%;
   max-width: none;
   padding: 0;
+  height: 100%;
+}
+.filter-section.side .filter-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.filter-section.side .filter-header {
+  padding: 12px 16px;
+  font-size: 16px;
 }
 .filter-section.side .filter-body {
   grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 14px 16px;
+  flex: 1;
+  align-content: start;
+}
+.filter-section.side .field {
+  gap: 5px;
+  font-size: 12px;
+}
+.filter-section.side .field select,
+.filter-section.side .field input {
+  padding: 8px 10px;
+  font-size: 13px;
 }
 .filter-section.side .check {
   padding-top: 0;
+}
+.filter-section.side .filter-actions {
+  padding: 0 16px 16px;
+}
+.filter-section.side .applied-note {
+  padding: 0 16px 14px;
+}
+@media (min-width: 561px) {
+  .filter-section.side .filter-body {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 @media (max-width: 768px) {
   .filter-body {

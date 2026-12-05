@@ -260,15 +260,40 @@ onBeforeUnmount(stop)
 .vitrin-arrow.next {
   left: -14px;
 }
-/* In-row mode: no section padding / inner container — the row provides it. */
+/* In-row mode: no section padding / inner container — the row provides it.
+   Beside the search the showcase shows TWO rows of SIM cards (same 8 cards)
+   and stretches to the row height, so no dead space sits under the VITRIN
+   next to the tall search panel. */
 .vitrin.side {
   padding: 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .vitrin.side > .container {
   width: 100%;
   max-width: none;
   padding: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.vitrin.side .vitrin-wrap {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.vitrin.side .vitrin-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: min(300px, 82vw);
+  flex: 1;
+  min-height: 0;
+}
+.vitrin.side .vitrin-card {
+  min-width: 0;
 }
 @media (max-width: 768px) {
   .vitrin-arrow {
