@@ -93,6 +93,12 @@ done
 # --- 10. Clear stale config ----------------------------------------------------
 php artisan config:clear >/dev/null 2>&1 || true
 
+# --- 11. Lock the web installer ------------------------------------------------
+# The /install wizard refuses to run once this file exists; the SSH install
+# is complete at this point, so lock it too.
+touch storage/install.lock
+info "Web installer locked (storage/install.lock)."
+
 echo ""
 echo "SimPart backend installed successfully."
 echo "  - Check the API: curl \"\$(grep '^APP_URL=' .env | cut -d= -f2)/api/v1/settings\""

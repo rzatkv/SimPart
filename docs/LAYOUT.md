@@ -147,10 +147,52 @@ SUPERSEDED 2026-12-06: the docs were pushed together with the full backend tree 
 
 ### Step 5 — Frontend cutover to the API (same branch, behind a flag)
 
-1. Move `src/` → `resources/js/` (Breeze/Inertia structure); replace the hash router with Inertia pages; add an API client in `resources/js/data/` behind the existing function names.
-2. Feature-flag `VITE_USE_API`: `false` = current static data (demo keeps working), `true` = API-backed.
-3. Build with the flag **off** and deploy to `gh-pages` first — the demo must be pixel-identical before the flag ever flips.
-4. **Verify:** `gh-pages` demo live-check passes at desktop + phone, dark + light (same checklist as the 2026-12-05 rond/cart live check: slider video playing + swipe, cart flow to an SP- code, auth, all routes, zero errors, no overflow).
+**Status: DONE 2026-12-06 (coordinator session 599593c0). Approved by Reza
+2026-12-06 09:11. Pushed to `backend/laravel-scaffold` (see "Push executed"
+below).**
+
+1. Move `src/` → `resources/js/` (Breeze/Inertia structure); replace the hash router with Inertia pages; add an API client in `resources/js/data/` behind the existing function names. — DONE (copied, not moved; `~/workspace/simpart/` untouched).
+2. Feature-flag `VITE_USE_API`: `false` = current static data (demo keeps working), `true` = API-backed. — DONE.
+3. Build with the flag **off** and deploy to `gh-pages` first — the demo must be pixel-identical before the flag ever flips. — OVERRIDDEN by the parent for this run: **no gh-pages deploy in Step 5**; the live check ran locally against `php artisan serve` (desktop 1919 + phone 360, dark + light) instead. gh-pages deploy is the parent's later decision.
+4. **Verify:** `gh-pages` demo live-check passes at desktop + phone, dark + light (same checklist as the 2026-12-05 rond/cart live check: slider video playing + swipe, cart flow to an SP- code, auth, all routes, zero errors, no overflow). — VERIFIED LOCALLY instead: probe A (flag off) **47/47 PASS**, probe B (flag on) **see push record below**; media served as files from `storage/app/public/slides/` (never base64).
+
+**No-SSH cPanel install (Reza, 2026-12-06 09:12 — built in this step):**
+- `scripts/build-install-zip.mjs` builds `simpart-<version>.zip` (30.6 MB,
+  9,727 files): Laravel app + `vendor/` + built frontend (`public/build`,
+  `public/slides`, icons, `sw.js`) + `docs/` (SEED_DATA.json is runtime
+  data — seeders and the catalog API read it) + `.env.example`. Never a
+  real `.env`.
+- Web installer wizard `/install` (locked by `storage/install.lock` when
+  done): requirements → database (live PDO test) → setup (writes `.env`,
+  backs up an existing one) → migrate (`key:generate --force`,
+  `migrate --seed`, `storage:link` with copy fallback) → admin → done.
+- `app/Http/Middleware/EnsureInstallKey.php` (prepended to the web group):
+  the wizard must serve its first page before any `.env` exists, but
+  EncryptCookies throws without APP_KEY — the middleware generates a
+  fresh random key into `.env` on first hit (per-install, never shipped);
+  the migrate step re-generates it anyway.
+- `install.sh` stays as the SSH-only option (now also writes the lock).
+- **Simulation (fresh extract, no composer/npm, PHP server): PASSED
+  14/14** — wizard end-to-end, lock 404 afterwards, app boots, API 200,
+  40 SIMs + 5 admins in the DB. Two real defects found + fixed by the
+  simulation: (1) missing APP_KEY 500 on first hit, (2) `docs/` missing
+  from the package broke the seeders.
+
+**Known Step 5 gaps (honest):** province/city are validated client-side
+but NOT sent on API register (API takes numeric `province_id`/`city_id`;
+`/checkout/meta` returns names only — Step 6); API-mode password reset
+returns an honest error (no forgot-password endpoint in API v1); admin
+DATA stays on the local demo layer in Step 5 (only admin auth is
+API-backed); BLOG_POSTS/SELLERS/SERVICES/SLIDES stay static (Step 6);
+the 9 binary files (4 slides + 5 icons) need the browser path to push
+(push-files is text-only).
+
+**Pending after Step 5 (Reza, 2026-12-06 09:43):** Telegram-style active
+sessions in ALL THREE projects (LMP, AutoDS, SimPart) — admin-side
+(all users' sessions, terminate any) + user-side (own sessions,
+terminate one / all others), current session marked «این دستگاه».
+SimPart starts right after the Step 5 cutover completes — do NOT collide
+with the cutover; separate work after this push.
 
 ### Step 6 — Merge + cPanel deploy (only when Reza says go)
 

@@ -18,7 +18,12 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    // Default 'file' (not 'database'): the /install web wizard must work
+    // BEFORE any .env exists — with no .env, SESSION_DRIVER is unset and
+    // a 'database' default would make sessions/CSRF fail before the
+    // database is even configured. A real .env sets SESSION_DRIVER
+    // explicitly (database), so production behavior is unchanged.
+    'driver' => env('SESSION_DRIVER', 'file'),
 
     /*
     |--------------------------------------------------------------------------

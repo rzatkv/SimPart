@@ -13,6 +13,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // No-SSH install: must run FIRST in the web group (before
+        // EncryptCookies) so the /install wizard can serve its first page
+        // before any .env exists. See EnsureInstallKey.
+        $middleware->prependToGroup('web', \App\Http\Middleware\EnsureInstallKey::class);
+
+        $middleware->web(append: [
+            \App\Http\Middleware\HandleInertiaRequests::class,
+            \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
         // Admin middleware aliases (BE-AUTH contract): EnsureAdmin +
         // RequireAdminRole live in App\Http\Middleware. Registered here
         // because routes/api/admin-resources.php references them; if

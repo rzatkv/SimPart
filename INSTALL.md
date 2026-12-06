@@ -1,7 +1,8 @@
 # SimPart Backend — cPanel Install Guide
 
-Laravel 13 + PHP 8.3 + MariaDB/MySQL. User-side API only, no admin side.
-No root, no Docker, no Redis, no queue workers, **no cron job** needed.
+Laravel 13 + PHP 8.3 + MariaDB/MySQL, with the Vue frontend served by the
+same app (Inertia). User + admin API included. No root, no Docker, no
+Redis, no queue workers, **no cron job** needed.
 
 ## 0. Requirements
 
@@ -11,7 +12,60 @@ No root, no Docker, no Redis, no queue workers, **no cron job** needed.
   `xml`, `ctype`, `json`, `bcmath`, `fileinfo` (all standard on cPanel;
   enable any missing one in **Select PHP Version → Extensions**).
 
-## 1. Upload the files
+## 1. Recommended: browser-only install (no SSH)
+
+This is the main install path — no Terminal/SSH and no composer/npm on
+the host are needed.
+
+1. **Build the install package** (on your own machine, once):
+   ```bash
+   npm run build          # builds the Vue frontend into public/build
+   node scripts/build-install-zip.mjs
+   ```
+   This produces `~/workspace/simpart-install/simpart-<version>.zip`
+   containing the Laravel app **including `vendor/` and the built
+   frontend (`public/build`, `public/slides`, icons, `sw.js`)**, plus
+   `.env.example` and the web installer. A real `.env` is never included.
+2. **Upload + extract:** cPanel → **File Manager → Upload** the ZIP into
+   your account (e.g. `~/simpart`), then **Extract**.
+3. **Create the database first:** cPanel → **MySQL® Databases** — create
+   the database + user and grant ALL PRIVILEGES (see section 4 below).
+4. **Point the domain at `public/`:** cPanel → **Domains**, set the
+   Document Root to the app's `public/` directory, e.g.
+   `/home/<user>/simpart/public`. The shipped `public/.htaccess` handles
+   URL rewriting and the `Authorization` header for Sanctum tokens.
+5. **Open the installer:** visit `https://your-domain.com/install`.
+   The wizard walks through:
+   - **1. Requirements** — PHP version, extensions, writable folders,
+     `.env.example` present, slide media present.
+   - **2. Database** — host/port/database/username/password; the
+     connection is tested live before anything is saved.
+   - **3. Setup** — writes `.env` from `.env.example` (backing up an
+     existing `.env` to `.env.backup`), sets `APP_URL` from the request.
+   - **4. Migrate** — generates `APP_KEY`, runs `migrate --seed`,
+     creates the `public/storage` link (with a copy fallback).
+   - **5. Admin** — creates the first admin account (role `admin`).
+   - **6. Done** — writes `storage/install.lock`; `/install` is then
+     locked (returns 404) and the store + admin panel are live.
+6. **Log in:** open the site, or `/admin` for the admin panel.
+
+### Alternative: SSH install
+
+If you have Terminal/SSH access, `install.sh` does the same steps from
+the command line (it also writes `storage/install.lock` at the end):
+
+```bash
+bash install.sh
+```
+
+It copies `.env.example` → `.env` (never overwrites an existing `.env` —
+edit it with your database credentials first, then re-run), generates
+`APP_KEY`, checks MySQL connectivity, runs `migrate --seed` and
+`storage:link`, and makes `storage/` + `bootstrap/cache/` writable.
+If `vendor/` is missing and composer is available, it runs
+`composer install --no-dev` for you.
+
+## 2. Upload the files (manual alternative)
 
 Upload the whole `simpart-backend` folder to your hosting account, e.g.
 `~/simpart-backend` (outside `public_html` is best; only `public/` is
@@ -23,7 +77,7 @@ web-facing). Two ways:
   in the app root. If `vendor/` is missing, `install.sh` runs composer
   for you when composer is available.
 
-## 2. Point the domain at `public/`
+## 3. Point the domain at `public/`
 
 In cPanel → **Domains** (or **Addon Domains**), set the domain's
 **Document Root** to the app's `public/` directory, e.g.
@@ -33,7 +87,7 @@ The Laravel `public/.htaccess` (shipped with the project — verified
 present) handles URL rewriting and the `Authorization` header for
 Sanctum tokens. Do not delete it.
 
-## 3. Create the MySQL database + user
+## 4. Create the MySQL database + user
 
 cPanel → **MySQL® Databases**:
 
@@ -43,7 +97,7 @@ cPanel → **MySQL® Databases**:
 3. **Add User To Database** → select the user + database → check
    **ALL PRIVILEGES** → Make Changes.
 
-## 4. Edit `.env`
+## 5. Edit `.env` (SSH path only — the web wizard in section 1 does this for you)
 
 In cPanel → **Terminal** (or SSH), from the app root:
 
@@ -70,7 +124,7 @@ DB_PASSWORD=your-strong-password-here
 Never put real passwords or keys anywhere else (never in git, never in
 `INSTALL.md`, never in chat). `.env.example` contains placeholders only.
 
-## 5. Run the installer
+## 6. Run the installer (SSH path only — the web wizard in section 1 does this for you)
 
 ```bash
 cd ~/simpart-backend
@@ -95,7 +149,7 @@ php artisan storage:link            # serves slide media under /storage/...
 chmod -R 775 storage bootstrap/cache
 ```
 
-## 6. Slide media (hero slider)
+## 7. Slide media (hero slider)
 
 Slide media are **files, never base64**. Place them under:
 
@@ -110,7 +164,7 @@ poster). Photo slides have no media files yet; add the files and
 update the `slides` table rows (`media_path`) when ready. Served as
 `/storage/slides/<file>` via the `public/storage` symlink.
 
-## 7. Ticket attachments (private)
+## 8. Ticket attachments (private)
 
 Ticket files are stored on the **private** disk:
 
@@ -124,7 +178,7 @@ authenticated endpoint
 (ownership is checked). Max 10 MB; allowed types:
 jpg/jpeg/png/webp/pdf/doc/docx/txt/zip. Executables are blocked.
 
-## 8. Verify it works
+## 9. Verify it works
 
 ```bash
 curl https://your-domain.com/api/v1/settings
@@ -137,7 +191,7 @@ curl https://your-domain.com/api/v1/detector/rand-types
 Also `php artisan route:list --path=api` should show the `api/v1/*`
 routes (blog, pricing, detector, settings, tickets).
 
-## 9. What you do NOT need
+## 10. What you do NOT need
 
 - **No cron job.** Nothing in this backend runs on a schedule.
 - **No queue worker / Redis.** Queues run in `sync` mode.
