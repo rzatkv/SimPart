@@ -682,7 +682,97 @@ Values come from the `settings` table (see `SCHEMA.md`), seeded from `SEED_DATA.
 
 ---
 
-## Endpoint index (38 endpoints)
+## 8. Active sessions (Telegram-style) — `/api/v1/auth/sessions` + `/api/v1/admin/sessions`
+
+Server-side session records, one per issued Sanctum token. Only the
+SHA-256 hash of the issued token is stored (`token_hash`) — never the
+raw token. `location` is ALWAYS `null`: the project has no geo-IP
+service, and a location is never faked. A session is **live** when
+`revoked_at` is null AND its Sanctum token row still exists AND the
+token has not expired (Sanctum `expiration` 720 minutes + the token's
+own `expires_at`). Terminating a session deletes its token row, so
+Sanctum returns 401 for it on next use.
+
+Device/platform come from the `User-Agent` (no new dependencies):
+OS Windows/macOS/Linux/Android/iOS, browser Chrome/Firefox/Safari/
+Edge, e.g. device `کروم در ویندوز`, platform `ویندوز` / `اندروید` /
+`آیفون`. `last_active_at` is refreshed by middleware at most once
+per 60 seconds per session, and only when a valid token is present —
+public/unauthenticated requests are never touched and never 401.
+
+### `GET /auth/sessions` — Sanctum (user token)
+
+Live sessions of the caller only, current session first, then most
+recent `last_active_at` first.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "sessions": [
+      { "id": 3, "device": "کروم در ویندوز", "platform": "ویندوز", "ip_address": "127.0.0.1", "location": null, "logged_in_at": "2026-12-06T11:00:00+03:30", "last_active_at": "2026-12-06T11:05:00+03:30", "is_current": true }
+    ]
+  }
+}
+```
+
+### `DELETE /auth/sessions/{id}` — Sanctum (user token)
+
+Terminates one of the caller's live sessions. Terminating the
+CURRENT session is allowed (the frontend then logs out locally).
+Another user's session or an unknown id → `404 SESSION_NOT_FOUND`
+(`نشست یافت نشد.`). Success `200`:
+`{ "ok": true, "data": { "message": "نشست پایان یافت." } }`.
+
+### `POST /auth/sessions/terminate-others` — Sanctum (user token)
+
+Terminates all the caller's live sessions except the current one.
+Success `200`: `{ "ok": true, "data": { "terminated_count": 2 } }`.
+
+### `GET /admin/sessions?user_id=&q=&page=&per_page=` — admin role ONLY
+
+Live USER (buyer) sessions, newest activity first, paginated
+(`per_page` default 15, max 50). `user_id` accepts either a numeric
+user id **or a mobile number** (the admin frontend sends the mobile —
+demo users carry no numeric id); a mobile is resolved to its user
+server-side, and an unresolvable value matches nothing. `q` searches
+user name / family / mobile.
+
+```json
+{
+  "ok": true,
+  "data": {
+    "sessions": [
+      { "id": 3, "user": { "id": 1, "name": "رضا کریمی", "mobile": "09123456789" }, "device": "کروم در ویندوز", "platform": "ویندوز", "ip_address": "127.0.0.1", "location": null, "logged_in_at": "...", "last_active_at": "..." }
+    ],
+    "meta": { "current_page": 1, "per_page": 15, "total": 1, "last_page": 1 }
+  }
+}
+```
+
+Manager/support/viewer → `403 FORBIDDEN`.
+
+### `DELETE /admin/sessions/{id}` — admin role ONLY
+
+Terminates any user's live session. Unknown id → `404
+SESSION_NOT_FOUND`. Success `200`:
+`{ "ok": true, "data": { "message": "نشست پایان یافت." } }`.
+
+### `POST /admin/sessions/terminate-user/{userId}` — admin role ONLY
+
+Terminates all live sessions of one user. `{userId}` is a numeric id
+**or a mobile number** (same rule as the list filter). Unknown user →
+`404 NOT_FOUND` (`کاربر یافت نشد.`). Success `200`:
+`{ "ok": true, "data": { "terminated_count": 2 } }`.
+
+**Audit:** these admin routes run under the `admin.audit`
+middleware, which logs method + path + `admin_id` + status of every
+admin API request into `admin_audit_logs` — every admin termination
+is audit-logged by that middleware; no extra rows are written.
+
+---
+
+## Endpoint index (44 endpoints)
 
 | # | Method | Path | Auth |
 |---|---|---|---|
@@ -724,6 +814,12 @@ Values come from the `settings` table (see `SCHEMA.md`), seeded from `SEED_DATA.
 | 36 | GET | `/detector/rand-types` | public |
 | 37 | POST | `/detector/detect` | public |
 | 38 | GET | `/settings` | public |
+| 39 | GET | `/auth/sessions` | Sanctum (user) |
+| 40 | DELETE | `/auth/sessions/{id}` | Sanctum (user) |
+| 41 | POST | `/auth/sessions/terminate-others` | Sanctum (user) |
+| 42 | GET | `/admin/sessions` | admin role only |
+| 43 | DELETE | `/admin/sessions/{id}` | admin role only |
+| 44 | POST | `/admin/sessions/terminate-user/{userId}` | admin role only |
 
 ## Open follow-ups (not in v1)
 

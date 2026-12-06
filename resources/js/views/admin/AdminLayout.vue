@@ -75,7 +75,7 @@ defineEmits(['toggle-theme'])
 
 const drawerOpen = ref(false)
 
-// Settings is admin-only; other items are visible to every role (viewer sees
+// Settings and active sessions are admin-only; other items are visible to every role (viewer sees
 // them read-only — the section views enforce that via canAdmin).
 const navItems = computed(() => {
   const all = [
@@ -84,6 +84,7 @@ const navItems = computed(() => {
     { path: '/admin/catalog', label: 'کاتالوگ', icon: '▧', perm: 'catalog.edit' },
     { path: '/admin/users', label: 'کاربرها', icon: '◉', perm: 'users.view' },
     { path: '/admin/groups', label: 'گروه‌های کاربری', icon: '◎', perm: 'users.view' },
+    { path: '/admin/sessions', label: 'نشست‌های فعال', icon: '◷', perm: 'settings.edit' },
     { path: '/admin/tickets', label: 'تیکت‌ها', icon: '✉', perm: 'tickets.view' },
     { path: '/admin/wallet', label: 'کیف پول', icon: '▣', perm: 'wallet.view' },
     { path: '/admin/categories', label: 'دسته‌بندی‌ها', icon: '▚', perm: 'catalog.edit' },
@@ -96,8 +97,8 @@ const navItems = computed(() => {
     // Viewer is read-only everywhere but still sees every section.
     const isViewer = currentAdmin.value?.role === 'viewer'
     const allowed = isViewer ? true : canAdmin(item.perm)
-    // Settings is admin-only: hide it entirely for other roles.
-    if (item.path === '/admin/settings' && currentAdmin.value?.role !== 'admin') {
+    // Settings and active sessions are admin-only: hide them entirely for other roles.
+    if ((item.path === '/admin/settings' || item.path === '/admin/sessions') && currentAdmin.value?.role !== 'admin') {
       return { ...item, hidden: true, disabled: true }
     }
     return { ...item, disabled: !allowed, hidden: false }

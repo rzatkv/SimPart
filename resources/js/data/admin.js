@@ -5,7 +5,8 @@
 // Other admin agents code against this API, never raw localStorage for admin state.
 import { ref } from 'vue'
 import { faDigits, faPrice, PRODUCTS, PHONES, ACCESSORIES, SIM_PACKS, SLIDES, BLOG_POSTS } from './store.js'
-import { normalizeCode } from './cart.js'
+import { normalizeCode, toEnDigits } from './cart.js'
+import { go } from '../router.js'
 import { USE_API, apiFetch, getAdminToken, setAdminToken } from './api.js'
 
 export { faDigits, faPrice }
@@ -557,6 +558,130 @@ export function saveAdminSettings(s) {
   }
   save(SETTINGS_KEY, next)
   return next
+}
+
+// ---- Active sessions (admin only) ----
+// API-backed when VITE_USE_API=true (GET /admin/sessions,
+// DELETE /admin/sessions/{id}, POST /admin/sessions/terminate-user/{userId}).
+// Flag-off falls back to the same local mock store as the static demo.
+// Shape mirrors the API contract: {id, user:{id, name, mobile}, device,
+// platform, ip_address, location, logged_in_at, last_active_at}.
+// 401 UNAUTHENTICATED = the admin token was terminated: clear the token
+// and send the admin to #/admin/login (real path /admin/login here).
+// 403 FORBIDDEN = a non-admin role reached the endpoint: the view shows
+// the access-denied state.
+const SESSIONS_KEY = 'simpart-admin-sessions'
+
+function isoHoursAgo(hours) {
+  return new Date(Date.now() - hours * 3600000).toISOString()
+}
+
+const SESSION_SEEDS = [
+  { id: 'sess-1', user: { id: 'user-1', name: 'علی رضایی', mobile: '09121234567' }, device: 'Galaxy A54 5G', platform: 'اندروید — کروم', ip_address: '5.160.24.31', location: 'تهران', logged_in_at: isoHoursAgo(26), last_active_at: isoHoursAgo(1) },
+  { id: 'sess-2', user: { id: 'user-1', name: 'علی رضایی', mobile: '09121234567' }, device: 'رایانه رومیزی', platform: 'ویندوز — کروم', ip_address: '185.120.12.8', location: null, logged_in_at: isoHoursAgo(50), last_active_at: isoHoursAgo(5) },
+  { id: 'sess-3', user: { id: 'user-2', name: 'سارا محمدی', mobile: '09351234567' }, device: 'iPhone 13', platform: 'آی‌اواس — سافاری', ip_address: '2.190.88.14', location: 'اصفهان', logged_in_at: isoHoursAgo(9), last_active_at: isoHoursAgo(0.5) },
+  { id: 'sess-4', user: { id: 'user-3', name: 'محمد حسینی', mobile: '09201234567' }, device: 'Redmi Note 13 Pro', platform: 'اندروید — کروم', ip_address: '91.99.41.203', location: null, logged_in_at: isoHoursAgo(74), last_active_at: isoHoursAgo(30) },
+  { id: 'sess-5', user: { id: 'user-4', name: 'شرکت آریا تجارت', mobile: '09123456789' }, device: 'رایانه رومیزی', platform: 'ویندوز — اج', ip_address: '5.115.71.66', location: 'تهران', logged_in_at: isoHoursAgo(30), last_active_at: isoHoursAgo(2) },
+  { id: 'sess-6', user: { id: 'user-5', name: 'مریم کریمی', mobile: '09123456780' }, device: 'Galaxy A55 5G', platform: 'اندروید — کروم', ip_address: '188.121.90.17', location: 'کرج', logged_in_at: isoHoursAgo(120), last_active_at: isoHoursAgo(26) },
+  { id: 'sess-7', user: { id: 'user-6', name: 'رضا احمدی', mobile: '09011234567' }, device: 'iPhone 13', platform: 'آی‌اواس — سافاری', ip_address: '37.32.18.240', location: null, logged_in_at: isoHoursAgo(6), last_active_at: isoHoursAgo(0.25) },
+]
+
+function loadSessions() {
+  const stored = load(SESSIONS_KEY, null)
+  if (Array.isArray(stored)) return stored.map((s) => ({ ...s, user: { ...(s.user || {}) } }))
+  const seed = SESSION_SEEDS.map((s) => ({ ...s, user: { ...s.user } }))
+  save(SESSIONS_KEY, seed)
+  return seed
+}
+
+function sessionMatches(s, q, userId) {
+  if (userId) {
+    const want = String(userId)
+    if (String(s.user?.id || '') !== want && String(s.user?.mobile || '') !== want) return false
+  }
+  if (q) {
+    const needle = String(q).trim()
+    if (!needle) return true
+    const enNeedle = toEnDigits(needle)
+    const name = String(s.user?.name || '')
+    const mobile = String(s.user?.mobile || '')
+    if (!name.includes(needle) && !mobile.includes(enNeedle) && !mobile.includes(needle)) return false
+  }
+  return true
+}
+
+function listLocalSessions({ q = '', userId = '' } = {}) {
+  return loadSessions()
+    .filter((s) => sessionMatches(s, q, userId))
+    .sort((a, b) => String(b.last_active_at || '').localeCompare(String(a.last_active_at || '')))
+}
+
+function handleAdminSessionExpired() {
+  setAdminToken(null)
+  currentAdmin.value = null
+  try {
+    localStorage.removeItem(ADMIN_KEY)
+    sessionStorage.removeItem(ADMIN_KEY)
+  } catch {
+    /* storage unavailable */
+  }
+  go('/admin/login')
+}
+
+// {q, userId, page, per_page} → {ok, sessions, meta} or {ok:false, status, error}.
+export async function listAdminSessions({ q = '', userId = '', page = 1, per_page = 50 } = {}) {
+  if (USE_API) {
+    const params = new URLSearchParams()
+    if (q) params.set('q', String(q))
+    if (userId) params.set('user_id', String(userId))
+    if (page) params.set('page', String(page))
+    if (per_page) params.set('per_page', String(per_page))
+    const query = params.toString()
+    const res = await apiFetch(`/admin/sessions${query ? `?${query}` : ''}`, { token: getAdminToken() })
+    if (!res.ok) {
+      if (res.status === 401) handleAdminSessionExpired()
+      return { ok: false, status: res.status, error: res.error || 'دریافت نشست‌ها ناموفق بود.' }
+    }
+    const sessions = Array.isArray(res.data?.sessions) ? res.data.sessions : []
+    return { ok: true, sessions, meta: res.data?.meta || { total: sessions.length } }
+  }
+  const sessions = listLocalSessions({ q, userId })
+  return { ok: true, sessions, meta: { total: sessions.length } }
+}
+
+export async function terminateAdminSession(id) {
+  if (USE_API) {
+    const res = await apiFetch(`/admin/sessions/${encodeURIComponent(String(id))}`, { method: 'DELETE', token: getAdminToken() })
+    if (!res.ok) {
+      if (res.status === 401) handleAdminSessionExpired()
+      return { ok: false, status: res.status, error: res.error || 'پایان نشست ناموفق بود.' }
+    }
+    return { ok: true }
+  }
+  const list = loadSessions()
+  const next = list.filter((s) => String(s.id) !== String(id))
+  if (next.length === list.length) return { ok: false, error: 'نشست پیدا نشد.' }
+  save(SESSIONS_KEY, next)
+  return { ok: true }
+}
+
+// userId: user.id (API) or mobile (local fallback). → {ok, terminated_count}.
+export async function terminateUserSessions(userId) {
+  if (!userId) return { ok: false, error: 'کاربر مشخص نیست.' }
+  if (USE_API) {
+    const res = await apiFetch(`/admin/sessions/terminate-user/${encodeURIComponent(String(userId))}`, { method: 'POST', token: getAdminToken() })
+    if (!res.ok) {
+      if (res.status === 401) handleAdminSessionExpired()
+      return { ok: false, status: res.status, error: res.error || 'پایان نشست‌های کاربر ناموفق بود.' }
+    }
+    return { ok: true, terminated_count: Number(res.data?.terminated_count ?? 0) }
+  }
+  const want = String(userId)
+  const list = loadSessions()
+  const next = list.filter((s) => String(s.user?.id || '') !== want && String(s.user?.mobile || '') !== want)
+  const count = list.length - next.length
+  if (count > 0) save(SESSIONS_KEY, next)
+  return { ok: true, terminated_count: count }
 }
 
 // ---- Dashboard layout (per admin) ----

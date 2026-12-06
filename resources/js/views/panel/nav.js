@@ -20,6 +20,7 @@ export const PANEL_NAV = [
       { label: 'نشان شده‌ها', path: '/panel/bookmarks' },
       { label: 'کیف پول و تراکنش‌ها', path: '/panel/wallet' },
       { label: 'اعلان‌ها', path: '/panel/notifications' },
+      { label: 'نشست‌های فعال', path: '/panel/sessions' },
     ],
   },
   {

@@ -16,3 +16,4 @@ Route::prefix('v1')->group(function (): void {
 // Admin resource + expansion routes (own `v1/admin` prefix + admin.auth).
 require __DIR__.'/api/admin-resources.php';
 require __DIR__.'/api/admin-expansion.php';
+require __DIR__.'/api/admin-sessions.php';

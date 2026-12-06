@@ -8,6 +8,7 @@ use App\Http\Requests\Api\Auth\LoginRequest;
 use App\Http\Requests\Api\Auth\RegisterRequest;
 use App\Http\Requests\Api\Auth\UpdateProfileRequest;
 use App\Models\User;
+use App\Services\SessionRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -52,7 +53,9 @@ class AuthController extends Controller
             'password' => $data['password'],
         ]);
 
-        $token = $user->createToken('auth')->plainTextToken;
+        $newToken = $user->createToken('auth');
+        $token = $newToken->plainTextToken;
+        $this->recordSession($user, $newToken, $request);
 
         return response()->json([
             'ok' => true,
@@ -99,7 +102,9 @@ class AuthController extends Controller
 
         RateLimiter::clear($key);
 
-        $token = $user->createToken('auth')->plainTextToken;
+        $newToken = $user->createToken('auth');
+        $token = $newToken->plainTextToken;
+        $this->recordSession($user, $newToken, $request);
 
         return response()->json([
             'ok' => true,
@@ -120,7 +125,23 @@ class AuthController extends Controller
             return $user;
         }
 
-        $user->currentAccessToken()->delete();
+        $token = $user->currentAccessToken();
+
+        if ($token) {
+            // Mark the session revoked as well as deleting the token.
+            // Guarded: actingAs mock tokens (tests) have no real id/row.
+            try {
+                SessionRecorder::terminateByTokenId((int) $token->getKey());
+            } catch (\Throwable) {
+                // No real token row to revoke.
+            }
+
+            try {
+                $token->delete();
+            } catch (\Throwable) {
+                // No real token row to delete.
+            }
+        }
 
         return response()->json([
             'ok' => true,
@@ -256,6 +277,25 @@ class AuthController extends Controller
         }
 
         Cache::forget('captcha:'.$key);
+    }
+
+    /**
+     * Record the Telegram-style active session for a freshly issued
+     * token (hash only — never the raw token). Best-effort: a session
+     * record failure must never break login/register.
+     */
+    protected function recordSession(User $user, \Laravel\Sanctum\NewAccessToken $newToken, Request $request): void
+    {
+        try {
+            SessionRecorder::record(
+                $user,
+                $newToken->plainTextToken,
+                $newToken->accessToken->getKey(),
+                $request
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

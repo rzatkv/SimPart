@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Admin\AdminChangePasswordRequest;
 use App\Http\Requests\Api\Admin\AdminLoginRequest;
 use App\Models\Admin;
+use App\Services\SessionRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -31,7 +32,19 @@ class AdminAuthController extends Controller
             return $this->error('FORBIDDEN', 'حساب کاربری شما غیرفعال است.', 403);
         }
 
-        $token = $admin->createToken('admin')->plainTextToken;
+        $newToken = $admin->createToken('admin');
+        $token = $newToken->plainTextToken;
+
+        try {
+            SessionRecorder::record(
+                $admin,
+                $newToken->plainTextToken,
+                $newToken->accessToken->getKey(),
+                $request
+            );
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json([
             'ok' => true,
@@ -69,7 +82,23 @@ class AdminAuthController extends Controller
             return $admin;
         }
 
-        $admin->currentAccessToken()->delete();
+        $token = $admin->currentAccessToken();
+
+        if ($token) {
+            // Mark the session revoked as well as deleting the token.
+            // Guarded: actingAs mock tokens (tests) have no real id/row.
+            try {
+                SessionRecorder::terminateByTokenId((int) $token->getKey());
+            } catch (\Throwable) {
+                // No real token row to revoke.
+            }
+
+            try {
+                $token->delete();
+            } catch (\Throwable) {
+                // No real token row to delete.
+            }
+        }
 
         return response()->json([
             'ok' => true,

@@ -38,7 +38,7 @@ class FrontendRoute
         }
 
         if ($first === 'panel') {
-            $sections = ['profile', 'change-password', 'contacts', 'bookmarks', 'messages', 'tickets', 'visits', 'orders', 'addresses', 'wallet', 'notifications'];
+            $sections = ['profile', 'change-password', 'contacts', 'bookmarks', 'messages', 'tickets', 'visits', 'orders', 'addresses', 'wallet', 'notifications', 'sessions'];
             if ($second === null) {
                 return ['name' => 'panel', 'params' => ['section' => ''], 'path' => '/panel'];
             }
@@ -50,7 +50,7 @@ class FrontendRoute
         }
 
         if ($first === 'admin') {
-            $sections = ['orders', 'catalog', 'users', 'tickets', 'wallet', 'content', 'settings', 'categories', 'campaigns', 'pages', 'groups'];
+            $sections = ['orders', 'catalog', 'users', 'tickets', 'wallet', 'content', 'settings', 'categories', 'campaigns', 'pages', 'groups', 'sessions'];
             if ($second === null) {
                 return ['name' => 'admin', 'params' => ['section' => ''], 'path' => '/admin'];
             }

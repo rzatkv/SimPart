@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\SessionController;
 use Illuminate\Support\Facades\Route;
 
 // Auth endpoints — /api/v1/auth/* (routes/api.php already wraps in v1).
@@ -20,4 +21,9 @@ Route::prefix('auth')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::patch('/me', [AuthController::class, 'updateMe']);
     Route::post('/password', [AuthController::class, 'changePassword']);
+
+    // Active sessions (Telegram-style) — Sanctum user token.
+    Route::get('/sessions', [SessionController::class, 'index']);
+    Route::delete('/sessions/{id}', [SessionController::class, 'destroy']);
+    Route::post('/sessions/terminate-others', [SessionController::class, 'terminateOthers']);
 });

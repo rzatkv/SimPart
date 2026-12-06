@@ -28,12 +28,17 @@ return Application::configure(basePath: dirname(__DIR__))
         // because routes/api/admin-resources.php references them; if
         // BE-AUTH registers the same aliases, the later call wins with
         // identical values.
+        // Active-session activity tracking (Telegram-style sessions):
+        // api group ONLY — never the web group. Best-effort, never 401s.
+        $middleware->appendToGroup('api', \App\Http\Middleware\UpdateSessionActivity::class);
+
         $middleware->alias([
             'admin.auth' => \App\Http\Middleware\EnsureAdmin::class,
             'admin.role' => \App\Http\Middleware\RequireAdminRole::class,
             'admin.throttle' => \App\Http\Middleware\AdminLoginThrottle::class,
             'admin.audit' => \App\Http\Middleware\AdminAuditLog::class,
             'admin.secure' => \App\Http\Middleware\SecureHeaders::class,
+            'session.activity' => \App\Http\Middleware\UpdateSessionActivity::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
