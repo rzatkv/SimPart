@@ -80,6 +80,7 @@ import PanelTickets from './views/panel/PanelTickets.vue'
 import PanelVisits from './views/panel/PanelVisits.vue'
 import PanelWallet from './views/panel/PanelWallet.vue'
 import PanelNotifications from './views/panel/PanelNotifications.vue'
+import PanelSessions from './views/panel/PanelSessions.vue'
 import AdminLogin from './views/admin/AdminLogin.vue'
 import AdminLayout from './views/admin/AdminLayout.vue'
 import AdminDashboard from './views/admin/AdminDashboard.vue'
@@ -95,6 +96,7 @@ import AdminCategories from './views/admin/AdminCategories.vue'
 import AdminCampaigns from './views/admin/AdminCampaigns.vue'
 import AdminPages from './views/admin/AdminPages.vue'
 import AdminGroups from './views/admin/AdminGroups.vue'
+import AdminSessions from './views/admin/AdminSessions.vue'
 import AdminPageBuilder from './views/admin/AdminPageBuilder.vue'
 import LandingPageView from './views/LandingPageView.vue'
 import InstallBanner from './components/InstallBanner.vue'
@@ -140,6 +142,7 @@ const PANEL_SECTIONS = {
   visits: PanelVisits,
   wallet: PanelWallet,
   notifications: PanelNotifications,
+  sessions: PanelSessions,
 }
 
 const PANEL_SELF_CONTAINED = new Set(['', 'profile', 'change-password', 'contacts'])
@@ -165,6 +168,7 @@ const ADMIN_SECTIONS = {
   catalog: AdminCatalog,
   users: AdminUsers,
   groups: AdminGroups,
+  sessions: AdminSessions,
   tickets: AdminTickets,
   wallet: AdminWallet,
   categories: AdminCategories,

@@ -18,7 +18,7 @@
 //   '/panel/<section>'         -> panel section (profile, change-password,
 //                                 contacts, bookmarks, messages, tickets,
 //                                 visits, orders, addresses, wallet,
-//                                 notifications)
+//                                 notifications, sessions)
 //   '/admin'                   -> admin dashboard (login gate)
 //   '/admin/login'             -> admin login
 //   '/admin/<section>'         -> admin section (orders, catalog, users,
@@ -45,13 +45,13 @@ export function parseHash(hash) {
   }
   if (first === 'blog' && second) return { name: 'blog-article', params: { slug: second }, path: raw }
   if (first === 'panel') {
-    const sections = ['profile', 'change-password', 'contacts', 'bookmarks', 'messages', 'tickets', 'visits', 'orders', 'addresses', 'wallet', 'notifications']
+    const sections = ['profile', 'change-password', 'contacts', 'bookmarks', 'messages', 'tickets', 'visits', 'orders', 'addresses', 'wallet', 'notifications', 'sessions']
     if (!second) return { name: 'panel', params: { section: '' }, path: '/panel' }
     if (sections.includes(second)) return { name: 'panel', params: { section: second }, path: raw }
     return { name: 'panel', params: { section: '' }, path: '/panel' }
   }
   if (first === 'admin') {
-    const sections = ['orders', 'catalog', 'users', 'tickets', 'wallet', 'content', 'settings', 'categories', 'campaigns', 'pages', 'groups']
+    const sections = ['orders', 'catalog', 'users', 'tickets', 'wallet', 'content', 'settings', 'categories', 'campaigns', 'pages', 'groups', 'sessions']
     if (!second) return { name: 'admin', params: { section: '' }, path: '/admin' }
     if (second === 'login') return { name: 'admin-login', params: {}, path: raw }
     if (second === 'orders' && third && fourth === 'label') return { name: 'admin-label', params: { code: third }, path: raw }
