@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class TicketMessage extends Model
+{
+    protected $fillable = [
+        'ticket_id', 'user_id', 'body',
+        'attachment_path', 'attachment_name', 'attachment_size', 'attachment_mime',
+    ];
+
+    protected $casts = [
+        'attachment_size' => 'integer',
+    ];
+
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function hasAttachment(): bool
+    {
+        return $this->attachment_path !== null && $this->attachment_path !== '';
+    }
+}
