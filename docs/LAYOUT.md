@@ -1,6 +1,16 @@
 # SimPart Backend — Repo Layout & Push Plan
 
 - **Status:** PUSHED 2026-12-06 to branch `backend/laravel-scaffold` (see "Push executed" below) — `main` + `gh-pages` untouched; merge to `main` is Step 6 (needs the Step 5 frontend cutover + Reza's explicit go-ahead). A frontend agent is pushing to `main` right now; nothing in this plan runs until the parent says so.
+
+## Push executed (2026-12-06 ~09:0x Tehran)
+
+- **User go-ahead:** Reza 2026-12-06 08:34 Tehran («آره پوش بده» + «هر چی کارت تایید لازمه بفرست»).
+- **Branch:** `backend/laravel-scaffold` (new branch, created by the push) — **NOT `main`**. `main` (HEAD 1d042a34) + `gh-pages` untouched; the live demo was verified still serving post-push (index 200, bundle index-CVHI18CP.js 200, manifest 200, admin login #/admin/login lands on the dashboard, zero errors).
+- **Commit:** `a585bd53fd1de29d0538fba00b1b1168029440f6` — "feat: Laravel backend (user-side + admin API, MySQL) — 213 tests / 1129 assertions green". 263 files, 1,156,658 bytes, single push (one approval card, approved promptly). SHA-verified 8/8 on the branch (composer.json, routes/api.php, docs/LAYOUT.md, app/Services/OrderPricing.php, tests/Feature/Admin/AdminAuthTest.php, .env.example, config/simpart.php, admins-table migration).
+- **Pre-push test re-run (fresh PHP 8.3.6 + MariaDB 10.11.14 install on this VM — the old stack was gone after a VM replacement):** `php artisan test` = **213 passed / 1129 assertions, 0 failed, 70.94s** (Laravel 13.45.0).
+- **Excluded from the push (deliberately):** `.env` (real secrets), `vendor/`, `AGENTS.md` + `CLAUDE.md` (their whole content is the laravel-boost install instruction — never install it), `database/database.sqlite` (leftover SQLite file; MySQL-only rule), `public/favicon.ico` (empty default), compiled Blade views, test-run PNG artifact, `laravel.log`, bootstrap cache files, `.phpunit.result.cache`. `.env.example` verified placeholders-only (APP_KEY/DB_PASSWORD empty, MAIL_PASSWORD="null") and IS pushed.
+- **BE-AUTH decision (user, 2026-12-06 08:34 «تایید میکنم»):** the inactive-admin hardening is KEPT — live tokens of a deactivated admin → 403. Nothing reverted.
+- **Still open (Step 6):** merging the branch to `main` restructures the repo root (Laravel `package.json`/`vite.config.js` replace the static demo's) and REQUIRES the Step 5 frontend cutover (src/ → resources/js, Breeze/Inertia) first — that cutover is NOT built yet. Do NOT merge until Step 5 is done + Reza explicitly says go. After the merge: cPanel deploy per Step 6, then API wiring (incl. the `acc`→`accessory` favorites mapping).
 - **Repo:** https://github.com/rzatkv/SimPart
 - **Current state (verified 2026-12-05):**
   - `main` branch: Vite + Vue 3 **static** source (`package.json` → `vue ^3.5.46`, `vite ^8.4.0`, scripts `dev` / `build` / `preview`; `vite.config.js` sets `base: '/SimPart/'`).
